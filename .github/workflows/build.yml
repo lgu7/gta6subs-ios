@@ -172,7 +172,7 @@ jobs:
       - name: Collect artifacts
         run: |
           mkdir -p out-chiaki/lib out-chiaki/include
-          find build-chiaki -name "libchiaki*.a" -exec cp {} out-chiaki/lib/ \;
+          find build-chiaki -name "*.a" -exec cp {} out-chiaki/lib/ \;
           find build-chiaki -name "config.h" -path "*chiaki*" -exec cp {} out-chiaki/include/ \; || true
           cp -R chiaki-ng/lib/include/chiaki out-chiaki/include/chiaki
           find vcpkg/installed/arm64-ios/lib -name "*.a" -exec cp {} out-chiaki/lib/ \; || true
