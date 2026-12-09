@@ -95,6 +95,9 @@ jobs:
           export PREFIX="$PWD/vcpkg_installed/arm64-ios"
           export PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig"
           export PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig"
+          echo "--- prefix libs ---"
+          ls "$PREFIX/lib" | head -30
+          ls "$PREFIX/include" | head -20
           cmake -S chiaki-ng -B build-chiaki \
             -DCMAKE_SYSTEM_NAME=iOS \
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
@@ -103,9 +106,13 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_PREFIX_PATH="$PREFIX" \
             -DCMAKE_FIND_ROOT_PATH="$PREFIX" \
-            -DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY \
-            -DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY \
-            -DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=ONLY \
+            -DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=BOTH \
+            -DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=BOTH \
+            -DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=BOTH \
+            -DOPENSSL_ROOT_DIR="$PREFIX" \
+            -DOPENSSL_INCLUDE_DIR="$PREFIX/include" \
+            -DOPENSSL_CRYPTO_LIBRARY="$PREFIX/lib/libcrypto.a" \
+            -DOPENSSL_SSL_LIBRARY="$PREFIX/lib/libssl.a" \
             -DCHIAKI_ENABLE_CLI=OFF \
             -DCHIAKI_ENABLE_GUI=OFF \
             -DCHIAKI_ENABLE_TESTS=OFF \
