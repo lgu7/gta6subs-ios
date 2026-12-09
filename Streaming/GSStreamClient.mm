@@ -211,30 +211,18 @@ void chiakiLogCb(ChiakiLogLevel level, const char *msg, void *user) {
     chiaki_session_set_event_cb(session, [](ChiakiEvent *event, void *user) {
         GSStreamClient *client = (__bridge GSStreamClient *)user;
         if (!client || !event) return;
-        switch (event->type) {
-            case CHIAKI_EVENT_CONNECTED:
-                client->_streaming = YES;
-                dispatch_async(dispatch_get_main_queue(), ^{
-                    [client emitState:@"已连接，等待画面…"];
-                });
-                break;
-            case CHIAKI_EVENT_LOGIN_PIN_REQUEST:
-                dispatch_async(dispatch_get_main_queue(), ^{
-                    [client emitState:@"主机要求输入配对码"];
-                });
-                break;
-            case CHIAKI_EVENT_QUIT: {
-                client->_streaming = NO;
-                NSString *reason = event->quit.reason_str
-                    ? [NSString stringWithUTF8String:event->quit.reason_str]
-                    : @"";
-                dispatch_async(dispatch_get_main_queue(), ^{
-                    [client emitState:[NSString stringWithFormat:@"串流结束 %@", reason]];
-                });
-                break;
-            }
-            default:
-                break;
+        const ChiakiEventType type = event->type;
+        if (type == CHIAKI_EVENT_CONNECTED) {
+            client->_streaming = YES;
+            [client emitState:@"已连接，串流音频接收中…"];
+        } else if (type == CHIAKI_EVENT_LOGIN_PIN_REQUEST) {
+            [client emitState:@"主机要求输入配对码"];
+        } else if (type == CHIAKI_EVENT_QUIT) {
+            client->_streaming = NO;
+            NSString *reason = event->quit.reason_str
+                ? [NSString stringWithUTF8String:event->quit.reason_str]
+                : @"";
+            [client emitState:[NSString stringWithFormat:@"串流结束 %@", reason]];
         }
     }, (__bridge void *)self);
 
