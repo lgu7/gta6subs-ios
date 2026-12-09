@@ -92,11 +92,20 @@ jobs:
 
       - name: Configure chiaki-lib
         run: |
+          export PREFIX="$PWD/vcpkg_installed/arm64-ios"
+          export PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig"
+          export PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig"
           cmake -S chiaki-ng -B build-chiaki \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_SYSROOT=iphoneos \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=16.0 \
             -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_TOOLCHAIN_FILE="$PWD/vcpkg/scripts/buildsystems/vcpkg.cmake" \
-            -DVCPKG_TARGET_TRIPLET=arm64-ios \
-            -DVCPKG_CHAINLOAD_TOOLCHAIN_FILE="$PWD/vcpkg/scripts/toolchains/ios.cmake" \
+            -DCMAKE_PREFIX_PATH="$PREFIX" \
+            -DCMAKE_FIND_ROOT_PATH="$PREFIX" \
+            -DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY \
+            -DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY \
+            -DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=ONLY \
             -DCHIAKI_ENABLE_CLI=OFF \
             -DCHIAKI_ENABLE_GUI=OFF \
             -DCHIAKI_ENABLE_TESTS=OFF \
@@ -114,9 +123,9 @@ jobs:
         run: |
           mkdir -p out-chiaki/lib out-chiaki/include
           find build-chiaki -name "libchiaki*.a" -exec cp {} out-chiaki/lib/ \;
-          find chiaki-ng -name "config.h" -path "*chiaki*" -exec cp {} out-chiaki/include/ \; || true
+          find build-chiaki -name "config.h" -path "*chiaki*" -exec cp {} out-chiaki/include/ \; || true
           cp -R chiaki-ng/lib/include/chiaki out-chiaki/include/chiaki
-          find vcpkg_installed -name "*.a" -exec cp {} out-chiaki/lib/ \; || true
+          find vcpkg_installed/arm64-ios/lib -name "*.a" -exec cp {} out-chiaki/lib/ \; || true
           ls -lh out-chiaki/lib
 
       - name: Upload chiaki lib
