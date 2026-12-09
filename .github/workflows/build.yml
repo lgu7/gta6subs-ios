@@ -55,6 +55,8 @@ jobs:
           if-no-files-found: error
 
   chiaki:
+    # 依赖编一次就够了：只在手动触发时重建，避免每次 push 都耗 12 分钟
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-15-intel
     timeout-minutes: 180
 
