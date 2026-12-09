@@ -13,7 +13,7 @@ targets:
       - path: App
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.gtaviradio.subtitles.ios
+        PRODUCT_BUNDLE_IDENTIFIER: com.gtaviradio.subtitles.ios.dev
         PRODUCT_NAME: GTA6Subs
         MARKETING_VERSION: "1.0.0"
         CURRENT_PROJECT_VERSION: "1"
