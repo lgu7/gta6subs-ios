@@ -6,38 +6,13 @@ struct ContentView: View {
 
     var body: some View {
         NavigationView {
-            List {
-                Section {
-                    if store.packs.isEmpty {
-                        Text(store.lastError.isEmpty ? "没有找到资源库" : store.lastError)
-                            .foregroundColor(.secondary)
-                    } else {
-                        ForEach(store.packs) { pack in
-                            PackRow(pack: pack)
-                        }
-                    }
-                } header: {
-                    Text("内置资源")
+            ScrollView {
+                VStack(spacing: 16) {
+                    subtitlePanel
+                    controlPanel
+                    packPanel
                 }
-
-                Section {
-                    Text(engine.statusText)
-                        .font(.footnote)
-                        .foregroundColor(engine.running ? .green : .secondary)
-                    Button(engine.running ? "重新加载引擎" : "启动识别引擎") {
-                        engine.startEngine()
-                    }
-                } header: {
-                    Text("识别引擎")
-                }
-
-                Section {
-                    Text(store.bundlePath)
-                        .font(.caption2)
-                        .textSelection(.enabled)
-                } header: {
-                    Text("安装包路径")
-                }
+                .padding()
             }
             .navigationTitle("GTA6 字幕")
             .toolbar {
@@ -49,31 +24,96 @@ struct ContentView: View {
         .navigationViewStyle(.stack)
         .onAppear { store.reload() }
     }
-}
 
-struct PackRow: View {
-    let pack: PackSummary
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+    private var subtitlePanel: some View {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(pack.id)
-                    .font(.headline)
-                Spacer()
-                Text(pack.format)
+                Text(engine.view.stateLabel)
                     .font(.caption)
-                    .foregroundColor(.secondary)
-            }
-            Text("\(pack.files.count) 个文件 · \(pack.sizeText)")
-                .font(.caption)
-                .foregroundColor(.secondary)
-            if pack.tracks > 0 {
-                Text("音轨 \(pack.tracks) · 字幕 \(pack.cues)")
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(Color.green.opacity(0.25))
+                    .cornerRadius(6)
+                Spacer()
+                Text(String(format: "%.0f dB · conf %.0f%%",
+                            engine.view.levelDb, engine.view.confidence * 100))
                     .font(.caption2)
                     .foregroundColor(.secondary)
             }
+            Text(engine.view.trackName.isEmpty ? "—" : engine.view.trackName)
+                .font(.subheadline)
+                .foregroundColor(.secondary)
+            Text(engine.view.subtitle.isEmpty ? "（等待识别…）" : engine.view.subtitle)
+                .font(.system(size: 26, weight: .semibold))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .lineLimit(4)
+                .minimumScaleFactor(0.6)
+            if !engine.view.sourceText.isEmpty {
+                Text(engine.view.sourceText)
+                    .font(.footnote)
+                    .foregroundColor(.secondary)
+            }
         }
-        .padding(.vertical, 2)
+        .padding()
+        .frame(maxWidth: .infinity, minHeight: 220, alignment: .topLeading)
+        .background(Color.black.opacity(0.85))
+        .foregroundColor(.white)
+        .cornerRadius(14)
+    }
+
+    private var controlPanel: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("识别引擎")
+                .font(.footnote)
+                .foregroundColor(.secondary)
+            Text(engine.view.statusText)
+                .font(.footnote)
+                .foregroundColor(engine.view.running ? .green : .secondary)
+            if !engine.view.packName.isEmpty {
+                Text(engine.view.packName)
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            }
+            Button(engine.view.running ? "停止" : "开始识别") {
+                if engine.view.running {
+                    engine.stop()
+                } else {
+                    engine.start()
+                }
+            }
+            .buttonStyle(.borderedProminent)
+        }
+        .padding()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(UIColor.secondarySystemGroupedBackground))
+        .cornerRadius(14)
+    }
+
+    private var packPanel: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("内置资源")
+                .font(.footnote)
+                .foregroundColor(.secondary)
+            if store.packs.isEmpty {
+                Text(store.lastError.isEmpty ? "没有找到资源库" : store.lastError)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            } else {
+                ForEach(store.packs) { pack in
+                    HStack {
+                        Text(pack.id).font(.subheadline)
+                        Spacer()
+                        Text("\(pack.files.count) 文件 · \(pack.sizeText)")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                    }
+                }
+            }
+        }
+        .padding()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(UIColor.secondarySystemGroupedBackground))
+        .cornerRadius(14)
     }
 }
 

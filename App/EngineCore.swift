@@ -1,5 +1,6 @@
 import Foundation
 import SQLite3
+import Combine
 
 struct EnginePack {
     let id: String
@@ -8,18 +9,37 @@ struct EnginePack {
     let subtitles: URL
 }
 
+struct EngineViewState {
+    var running: Bool = false
+    var statusText: String = "未启动"
+    var stateLabel: String = "未启动"
+    var packName: String = ""
+    var trackName: String = ""
+    var subtitle: String = ""
+    var sourceText: String = ""
+    var levelDb: Double = -100
+    var confidence: Double = 0
+    var position: Double = 0
+    var cueCount: Int = 0
+}
+
 final class EngineCore: ObservableObject {
-    @Published var statusText: String = "未启动"
-    @Published var running: Bool = false
-    @Published var packSummary: String = ""
+    @Published private(set) var view = EngineViewState()
 
     private var indexHandles: [UnsafeMutableRawPointer] = []
     private var session: UnsafeMutableRawPointer?
-    private let sampleRate: Int32 = 48000
-    private let channels: Int32 = 2
+    private var packs: [EnginePack] = []
+    private var sampleRate: Int32 = 48000
+    private var channels: Int32 = 1
+    private let capture = AudioCapture()
+    private let subtitles = SubtitleStore()
+    private var timer: Timer?
+    private let stepQueue = DispatchQueue(label: "gs.step", qos: .userInitiated)
+    private var stepInFlight = false
+    private var lastLevelDb: Double = -100
 
     deinit {
-        stopEngine()
+        stop()
     }
 
     // MARK: - discovery
@@ -44,7 +64,7 @@ final class EngineCore: ObservableObject {
         return out
     }
 
-    // MARK: - sqlite
+    // MARK: - sqlite durations
 
     func readDurations(_ path: URL) -> [Double] {
         var db: OpaquePointer?
@@ -52,14 +72,12 @@ final class EngineCore: ObservableObject {
             return []
         }
         defer { sqlite3_close(db) }
-
         var stmt: OpaquePointer?
         guard sqlite3_prepare_v2(db, "select n, duration from tracks", -1, &stmt, nil) == SQLITE_OK,
               let stmt else {
             return []
         }
         defer { sqlite3_finalize(stmt) }
-
         var map: [Int64: Double] = [:]
         while sqlite3_step(stmt) == SQLITE_ROW {
             let n = sqlite3_column_int64(stmt, 0)
@@ -77,27 +95,46 @@ final class EngineCore: ObservableObject {
 
     // MARK: - lifecycle
 
-    func stopEngine() {
-        if let s = session {
-            gs_session_destroy(s)
-            session = nil
-        }
-        for h in indexHandles {
-            gs_index_close(h)
-        }
-        indexHandles.removeAll()
-        running = false
-    }
+    func start() {
+        stop()
+        view = EngineViewState()
+        view.statusText = "正在加载资源库…"
+        view.running = true
 
-    func startEngine() {
-        stopEngine()
-        statusText = "正在加载索引…"
-
-        let packs = discoverPacks()
+        packs = discoverPacks()
         guard !packs.isEmpty else {
-            statusText = "安装包内没有可用的资源库"
+            view.statusText = "安装包内没有可用资源库"
+            view.running = false
             return
         }
+        subtitles.configure(packs: packs)
+
+        capture.onReady = { [weak self] rate, ch in
+            guard let self else { return }
+            self.buildSession(sampleRate: rate, channels: ch)
+        }
+        capture.onFrames = { [weak self] samples, frames in
+            guard let self, let sess = self.session else { return }
+            samples.withUnsafeBufferPointer { buf in
+                gs_session_push_interleaved_float(sess, buf.baseAddress, Int32(frames))
+            }
+        }
+        capture.onError = { [weak self] message in
+            DispatchQueue.main.async {
+                self?.view.statusText = message
+            }
+        }
+        capture.start()
+
+        timer?.invalidate()
+        timer = Timer.scheduledTimer(withTimeInterval: 0.45, repeats: true) { [weak self] _ in
+            self?.tick()
+        }
+    }
+
+    private func buildSession(sampleRate rate: Double, channels ch: Int) {
+        sampleRate = Int32(max(8000, min(96000, rate.rounded())))
+        channels = Int32(max(1, min(2, ch)))
 
         var handles: [UnsafeMutableRawPointer] = []
         var roles: [Int32] = []
@@ -105,6 +142,7 @@ final class EngineCore: ObservableObject {
         var policeDurations: [Double] = []
         var policeIndex: Int32 = -1
         var totalTracks = 0
+        var firstError = ""
 
         for (i, pack) in packs.enumerated() {
             let durs = readDurations(pack.subtitles)
@@ -116,13 +154,12 @@ final class EngineCore: ObservableObject {
                 continue
             }
             var err = [CChar](repeating: 0, count: 256)
-            let handle = pack.fpIndex.path.withCString { cpath in
-                gs_index_open(cpath, &err, 256)
+            let handle = pack.fpIndex.path.withCString { path in
+                gs_index_open(path, &err, 256)
             }
             guard let handle else {
-                statusText = "索引打开失败：\(pack.id) — \(String(cString: err))"
-                for h in handles { gs_index_close(h) }
-                return
+                firstError = "索引打开失败：\(pack.id) — \(String(cString: err))"
+                break
             }
             if !durs.isEmpty {
                 durs.withUnsafeBufferPointer { buf in
@@ -131,6 +168,12 @@ final class EngineCore: ObservableObject {
             }
             handles.append(handle)
             roles.append(pack.id == "npc" ? 1 : 0)
+        }
+
+        if !firstError.isEmpty {
+            for h in handles { gs_index_close(h) }
+            DispatchQueue.main.async { self.view.statusText = firstError }
+            return
         }
 
         var rawHandles: [UnsafeMutableRawPointer?] = handles.map { Optional($0) }
@@ -142,13 +185,13 @@ final class EngineCore: ObservableObject {
             }
         }
         guard let sess = newSession else {
-            statusText = "识别会话创建失败"
             for h in handles { gs_index_close(h) }
+            DispatchQueue.main.async { self.view.statusText = "识别会话创建失败" }
             return
         }
-        session = sess
-        indexHandles = handles
 
+        indexHandles = handles
+        session = sess
         gs_session_configure(sess, -55.0, 9, 1.55, 1.0)
         gs_session_configure_advanced(sess, 2, 0)
 
@@ -166,23 +209,82 @@ final class EngineCore: ObservableObject {
             }
             if ok != 0 {
                 gs_session_set_police_enabled(sess, 1)
-                policeNote = "警频已挂载（\(policeDurations.count) 条音轨）"
+                policeNote = "警频已挂载"
             } else {
                 policeNote = "警频挂载失败：\(String(cString: err))"
             }
         }
 
-        running = true
-        packSummary = packs.map { $0.id }.joined(separator: " + ")
-        statusText = "引擎已启动 · \(packs.count) 个库 / \(totalTracks) 条音轨 · " + policeNote
+        let summary = "\(packs.count) 个库 / \(totalTracks) 条音轨 · \(policeNote)"
+        DispatchQueue.main.async {
+            self.view.statusText = "引擎已启动 · " + summary
+            self.view.packName = self.packs.map { $0.id }.joined(separator: " + ")
+        }
     }
 
-    func stepSnapshot() -> [Double] {
-        guard let sess = session else { return [] }
-        var out = [Double](repeating: 0, count: 24)
-        out.withUnsafeMutableBufferPointer { buf in
-            gs_session_step(sess, Date().timeIntervalSince1970, buf.baseAddress)
+    func stop() {
+        timer?.invalidate()
+        timer = nil
+        capture.stop()
+        if let s = session {
+            gs_session_destroy(s)
+            session = nil
         }
-        return out
+        for h in indexHandles { gs_index_close(h) }
+        indexHandles.removeAll()
+        view.running = false
+    }
+
+    // MARK: - step loop
+
+    private func tick() {
+        guard !stepInFlight, let sess = session else { return }
+        stepInFlight = true
+        let now = Date().timeIntervalSince1970
+        stepQueue.async { [weak self] in
+            guard let self else { return }
+            var out = [Double](repeating: 0, count: 24)
+            out.withUnsafeMutableBufferPointer { buf in
+                gs_session_step(sess, now, buf.baseAddress)
+            }
+            let state = Int(out[0])
+            let track = Int(out[1])
+            let pos = out[2]
+            let conf = out[3]
+            let level = out[5]
+            let libIndex = Int(out[8])
+
+            var label = "监听中"
+            switch state {
+            case 1: label = "切换中"
+            case 2: label = "已锁定"
+            case 3: label = "信号丢失"
+            default: label = "监听中"
+            }
+
+            var title = ""
+            var zh = ""
+            var src = ""
+            if track > 0 && libIndex >= 0 && libIndex < self.packs.count {
+                let packId = self.packs[libIndex].id
+                title = self.subtitles.title(packId: packId, track: track)
+                if let cue = self.subtitles.cue(packId: packId, track: track, position: pos) {
+                    zh = cue.zh
+                    src = cue.src
+                }
+            }
+
+            DispatchQueue.main.async {
+                self.view.stateLabel = label
+                self.view.trackName = title
+                self.view.subtitle = zh
+                self.view.sourceText = src
+                self.view.position = pos
+                self.view.confidence = conf
+                self.view.levelDb = level
+                self.lastLevelDb = level
+                self.stepInFlight = false
+            }
+        }
     }
 }
