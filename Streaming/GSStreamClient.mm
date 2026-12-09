@@ -97,9 +97,13 @@ void chiakiLogCb(ChiakiLogLevel level, const char *msg, void *user) {
                 [hex appendFormat:@"%02x", bytes[i]];
             }
             NSString *nick = [NSString stringWithUTF8String:h->server_nickname];
+            NSData *keyData = [NSData dataWithBytes:h->rp_regist_key length:CHIAKI_SESSION_AUTH_SIZE];
             dispatch_async(dispatch_get_main_queue(), ^{
                 [client emitState:[NSString stringWithFormat:@"注册成功：%@", nick ?: @""]];
                 id<GSStreamDelegate> d = client.delegate;
+                if ([d respondsToSelector:@selector(streamRegistered:nickname:)]) {
+                    [d streamRegistered:keyData nickname:nick ?: @""];
+                }
                 if ([d respondsToSelector:@selector(streamLog:)]) {
                     [d streamLog:[NSString stringWithFormat:@"REGIST_KEY=%@", hex]];
                 }

@@ -235,6 +235,51 @@ final class EngineCore: ObservableObject {
         view.running = false
     }
 
+    // MARK: - stream audio source
+
+    /// 用 PS5 串流音频作为识别输入（48 kHz / 立体声），不启用麦克风。
+    func startStreamSession() {
+        if view.running, session != nil { return }
+        stop()
+        view = EngineViewState()
+        view.running = true
+        view.statusText = "正在准备串流音频识别…"
+        view.packName = ""
+
+        packs = discoverPacks()
+        guard !packs.isEmpty else {
+            view.statusText = "安装包内没有可用资源库"
+            view.running = false
+            return
+        }
+        subtitles.configure(packs: packs)
+        buildSession(sampleRate: 48000, channels: 2)
+
+        timer?.invalidate()
+        timer = Timer.scheduledTimer(withTimeInterval: 0.45, repeats: true) { [weak self] _ in
+            self?.tick()
+        }
+    }
+
+    func pushStreamPCM(_ samples: [Float], frames: Int, channels: Int) {
+        guard let sess = session, frames > 0, channels > 0 else { return }
+        if channels == 1 {
+            var stereo = [Float](repeating: 0, count: frames * 2)
+            for i in 0..<frames {
+                let v = samples[i]
+                stereo[i * 2] = v
+                stereo[i * 2 + 1] = v
+            }
+            stereo.withUnsafeBufferPointer { buf in
+                gs_session_push_interleaved_float(sess, buf.baseAddress, Int32(frames))
+            }
+            return
+        }
+        samples.withUnsafeBufferPointer { buf in
+            gs_session_push_interleaved_float(sess, buf.baseAddress, Int32(frames))
+        }
+    }
+
     // MARK: - step loop
 
     private func tick() {

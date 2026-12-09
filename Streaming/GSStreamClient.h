@@ -5,6 +5,7 @@ NS_ASSUME_NONNULL_BEGIN
 @protocol GSStreamDelegate <NSObject>
 - (void)streamLog:(NSString *)message;
 - (void)streamStateChanged:(NSString *)state;
+- (void)streamRegistered:(NSData *)registKey nickname:(NSString *)nickname;
 - (void)streamAudioScaled:(const float *)samples frames:(int)frames channels:(int)channels;
 - (void)streamVideoNAL:(const uint8_t *)data size:(size_t)size;
 @end
