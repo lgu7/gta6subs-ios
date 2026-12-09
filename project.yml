@@ -16,6 +16,7 @@ targets:
       - path: Engine
     dependencies:
       - sdk: libsqlite3.tbd
+      - sdk: libz.tbd
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.gtaviradio.subtitles.ios.dev
