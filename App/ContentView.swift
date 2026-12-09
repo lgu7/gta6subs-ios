@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject private var store: PackStore
+    @StateObject private var engine = EngineCore()
 
     var body: some View {
         NavigationView {
@@ -20,14 +21,22 @@ struct ContentView: View {
                 }
 
                 Section {
-                    Text("安装包路径")
+                    Text(engine.statusText)
                         .font(.footnote)
-                        .foregroundColor(.secondary)
+                        .foregroundColor(engine.running ? .green : .secondary)
+                    Button(engine.running ? "重新加载引擎" : "启动识别引擎") {
+                        engine.startEngine()
+                    }
+                } header: {
+                    Text("识别引擎")
+                }
+
+                Section {
                     Text(store.bundlePath)
                         .font(.caption2)
                         .textSelection(.enabled)
                 } header: {
-                    Text("调试信息")
+                    Text("安装包路径")
                 }
             }
             .navigationTitle("GTA6 字幕")
