@@ -40,7 +40,7 @@ struct ContentView: View {
                     .font(.caption2)
                     .foregroundColor(.secondary)
             }
-            Text(engine.view.trackName.isEmpty ? "—" : engine.view.trackName)
+            Text(engine.view.trackName.isEmpty ? "�? : engine.view.trackName)
                 .font(.subheadline)
                 .foregroundColor(.secondary)
             Text(engine.view.subtitle.isEmpty ? "（等待识别…）" : engine.view.subtitle)
@@ -74,7 +74,7 @@ struct ContentView: View {
                     .font(.caption2)
                     .foregroundColor(.secondary)
             }
-            Button(engine.view.running ? "停止" : "开始识别") {
+            Button(engine.view.running ? "停止" : "开始识�?) {
                 if engine.view.running {
                     engine.stop()
                 } else {
@@ -95,7 +95,7 @@ struct ContentView: View {
                 .font(.footnote)
                 .foregroundColor(.secondary)
             if store.packs.isEmpty {
-                Text(store.lastError.isEmpty ? "没有找到资源库" : store.lastError)
+                Text(store.lastError.isEmpty ? "没有找到资源�? : store.lastError)
                     .font(.caption)
                     .foregroundColor(.secondary)
             } else {

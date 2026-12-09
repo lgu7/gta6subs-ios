@@ -112,7 +112,11 @@ jobs:
           key: vcpkg-ios-deps-v1
 
       - name: Install host protoc
-        run: brew install protobuf
+        run: |
+          curl -sSL -o protoc.zip https://github.com/protocolbuffers/protobuf/releases/download/v25.3/protoc-25.3-osx-x86_64.zip
+          unzip -q -o protoc.zip -d "$RUNNER_TOOL_CACHE/protoc"
+          echo "$RUNNER_TOOL_CACHE/protoc/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TOOL_CACHE/protoc/bin/protoc" --version
 
       - name: Configure chiaki-lib
         run: |
