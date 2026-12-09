@@ -83,12 +83,33 @@ jobs:
           restore-keys: |
             vcpkg-ios-${{ runner.os }}-
 
+      - name: Restore iOS dependency cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            vcpkg/downloads
+            vcpkg_installed
+          key: vcpkg-ios-deps-v1
+
       - name: Build iOS dependencies
         run: |
           export VCPKG_BINARY_SOURCES="clear;files,$PWD/vcpkg/bincache,readwrite"
-          ./vcpkg/vcpkg install \
-            opus json-c libevent curl openssl miniupnpc \
-            --triplet arm64-ios
+          if [ ! -d vcpkg_installed/arm64-ios/lib ] || [ -z "$(ls -A vcpkg_installed/arm64-ios/lib 2>/dev/null)" ]; then
+            ./vcpkg/vcpkg install \
+              opus json-c libevent curl openssl miniupnpc \
+              --triplet arm64-ios
+          else
+            echo "dependencies restored from cache"
+          fi
+
+      - name: Save iOS dependency cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            vcpkg/downloads
+            vcpkg_installed
+          key: vcpkg-ios-deps-v1
 
       - name: Configure chiaki-lib
         run: |
@@ -116,6 +137,7 @@ jobs:
             -DCHIAKI_ENABLE_CLI=OFF \
             -DCHIAKI_ENABLE_GUI=OFF \
             -DCHIAKI_ENABLE_TESTS=OFF \
+            -DCHIAKI_ENABLE_STEAM_SHORTCUT=OFF \
             -DCHIAKI_ENABLE_RUDP=OFF \
             -DCHIAKI_ENABLE_SETSU=OFF \
             -DCHIAKI_ENABLE_STEAMDECK_NATIVE=OFF \
