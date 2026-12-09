@@ -55,7 +55,7 @@ jobs:
           if-no-files-found: error
 
   chiaki:
-    # 依赖编一次就够了：只在手动触发时重建，避免每次 push 都耗 12 分钟
+    # 依赖编一次就够了：只在手动触发时重建，避免每�?push 都�?12 分钟
     if: github.event_name == 'workflow_dispatch'
     runs-on: macos-15-intel
     timeout-minutes: 180
@@ -90,13 +90,13 @@ jobs:
         with:
           path: |
             vcpkg/downloads
-            vcpkg_installed
-          key: vcpkg-ios-deps-v1
+            vcpkg/installed
+          key: vcpkg-ios-deps-v2
 
       - name: Build iOS dependencies
         run: |
           export VCPKG_BINARY_SOURCES="clear;files,$PWD/vcpkg/bincache,readwrite"
-          if [ ! -d vcpkg_installed/arm64-ios/lib ] || [ -z "$(ls -A vcpkg_installed/arm64-ios/lib 2>/dev/null)" ]; then
+          if [ ! -d vcpkg/installed/arm64-ios/lib ] || [ -z "$(ls -A vcpkg/installed/arm64-ios/lib 2>/dev/null)" ]; then
             ./vcpkg/vcpkg install \
               opus json-c libevent curl openssl miniupnpc \
               --triplet arm64-ios
@@ -110,8 +110,8 @@ jobs:
         with:
           path: |
             vcpkg/downloads
-            vcpkg_installed
-          key: vcpkg-ios-deps-v1
+            vcpkg/installed
+          key: vcpkg-ios-deps-v2
 
       - name: Install host protoc
         run: |
@@ -122,7 +122,7 @@ jobs:
 
       - name: Configure chiaki-lib
         run: |
-          export PREFIX="$PWD/vcpkg_installed/arm64-ios"
+          export PREFIX="$PWD/vcpkg/installed/arm64-ios"
           export PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig"
           export PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig"
           echo "--- prefix libs ---"
@@ -166,7 +166,7 @@ jobs:
           find build-chiaki -name "libchiaki*.a" -exec cp {} out-chiaki/lib/ \;
           find build-chiaki -name "config.h" -path "*chiaki*" -exec cp {} out-chiaki/include/ \; || true
           cp -R chiaki-ng/lib/include/chiaki out-chiaki/include/chiaki
-          find vcpkg_installed/arm64-ios/lib -name "*.a" -exec cp {} out-chiaki/lib/ \; || true
+          find vcpkg/installed/arm64-ios/lib -name "*.a" -exec cp {} out-chiaki/lib/ \; || true
           ls -lh out-chiaki/lib
 
       - name: Upload chiaki lib
