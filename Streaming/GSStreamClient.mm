@@ -1,0 +1,291 @@
+#import "GSStreamClient.h"
+
+#include <chiaki/session.h>
+#include <chiaki/regist.h>
+#include <chiaki/log.h>
+#include <chiaki/opusdecoder.h>
+#include <chiaki/controller.h>
+
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace {
+
+void chiakiLogCb(ChiakiLogLevel level, const char *msg, void *user) {
+    GSStreamClient *client = (__bridge GSStreamClient *)user;
+    if (!client) return;
+    NSString *text = [NSString stringWithUTF8String:msg ? msg : ""];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        id<GSStreamDelegate> d = client.delegate;
+        if ([d respondsToSelector:@selector(streamLog:)]) {
+            [d streamLog:text];
+        }
+    });
+}
+
+}  // namespace
+
+@implementation GSStreamClient {
+    ChiakiLog _log;
+    ChiakiSession _session;
+    ChiakiRegist _regist;
+    ChiakiOpusDecoder _opus;
+    BOOL _sessionInited;
+    BOOL _opusInited;
+    BOOL _registered;
+    BOOL _streaming;
+    std::vector<float> _pcmScratch;
+}
+
+- (instancetype)init {
+    self = [super init];
+    if (self) {
+        chiaki_log_init(&_log, CHIAKI_LOG_INFO | CHIAKI_LOG_WARNING | CHIAKI_LOG_ERROR,
+                        chiakiLogCb, (__bridge void *)self);
+    }
+    return self;
+}
+
+- (BOOL)registered {
+    return _registered;
+}
+
+- (BOOL)streaming {
+    return _streaming;
+}
+
+- (void)emitState:(NSString *)state {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        id<GSStreamDelegate> d = self.delegate;
+        if ([d respondsToSelector:@selector(streamStateChanged:)]) {
+            [d streamStateChanged:state];
+        }
+    });
+}
+
+#pragma mark - regist
+
+- (void)registerHost:(NSString *)host
+               psnId:(NSString *)psnId
+                 pin:(NSString *)pin
+                 ps5:(BOOL)ps5 {
+    [self stop];
+
+    ChiakiRegistInfo info = {};
+    info.target = ps5 ? CHIAKI_TARGET_PS5_1 : CHIAKI_TARGET_PS4_10;
+    info.host = host.UTF8String;
+    info.broadcast = false;
+    info.psn_online_id = psnId.length > 0 ? psnId.UTF8String : nullptr;
+    info.pin = pin.intValue;
+    info.console_pin = 0;
+    info.holepunch_info = nullptr;
+
+    NSString *pinText = pin;
+    [self emitState:@"注册中…"];
+
+    ChiakiErrorCode err = chiaki_regist_start(&_regist, &_log, &info, [](ChiakiRegistEvent *event, void *user) {
+        GSStreamClient *client = (__bridge GSStreamClient *)user;
+        if (!client) return;
+        if (event->type == CHIAKI_REGIST_EVENT_TYPE_FINISHED_SUCCESS) {
+            client->_registered = YES;
+            ChiakiRegisteredHost *h = event->registered_host;
+            NSData *key = [NSData dataWithBytes:h->rp_regist_key length:CHIAKI_SESSION_AUTH_SIZE];
+            NSMutableString *hex = [NSMutableString string];
+            const uint8_t *bytes = (const uint8_t *)h->rp_regist_key;
+            for (int i = 0; i < CHIAKI_SESSION_AUTH_SIZE; i++) {
+                [hex appendFormat:@"%02x", bytes[i]];
+            }
+            NSString *nick = [NSString stringWithUTF8String:h->server_nickname];
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [client emitState:[NSString stringWithFormat:@"注册成功：%@", nick ?: @""]];
+                id<GSStreamDelegate> d = client.delegate;
+                if ([d respondsToSelector:@selector(streamLog:)]) {
+                    [d streamLog:[NSString stringWithFormat:@"REGIST_KEY=%@", hex]];
+                }
+            });
+            (void)key;
+        } else if (event->type == CHIAKI_REGIST_EVENT_TYPE_FINISHED_FAILED) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [client emitState:@"注册失败（PIN 或 PSN ID 不正确）"];
+            });
+        } else {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [client emitState:@"注册已取消"];
+            });
+        }
+    }, (__bridge void *)self);
+
+    if (err != CHIAKI_ERR_SUCCESS) {
+        (void)pinText;
+        [self emitState:[NSString stringWithFormat:@"注册启动失败：%s", chiaki_error_string(err)]];
+    }
+}
+
+#pragma mark - session
+
+- (void)connectHost:(NSString *)host
+          registKey:(NSData *)registKey
+              psnId:(NSString *)psnId
+                ps5:(BOOL)ps5
+            bitrate:(int)bitrateMbps
+              codec:(int)codec {
+    [self tearDownSession];
+
+    ChiakiConnectInfo info = {};
+    info.ps5 = ps5;
+    info.host = host.UTF8String;
+    memset(info.regist_key, 0, sizeof(info.regist_key));
+    if (registKey.length >= CHIAKI_SESSION_AUTH_SIZE) {
+        memcpy(info.regist_key, registKey.bytes, CHIAKI_SESSION_AUTH_SIZE);
+    } else {
+        [self emitState:@"regist key 长度不对"];
+        return;
+    }
+    chiaki_connect_video_profile_preset(&info.video_profile,
+                                       CHIAKI_VIDEO_RESOLUTION_PRESET_1080p,
+                                       CHIAKI_VIDEO_FPS_PRESET_60);
+    if (bitrateMbps > 0) {
+        info.video_profile.bitrate = (unsigned int)bitrateMbps * 1000;
+    }
+    if (codec == 1) {
+        info.video_profile.codec = CHIAKI_CODEC_H265;
+    }
+    info.video_profile_auto_downgrade = true;
+    info.enable_dualsense = false;
+    info.auto_regist = false;
+    (void)psnId;
+
+    ChiakiErrorCode err = chiaki_session_init(&_session, &info, &_log);
+    if (err != CHIAKI_ERR_SUCCESS) {
+        [self emitState:[NSString stringWithFormat:@"会话初始化失败：%s", chiaki_error_string(err)]];
+        return;
+    }
+    _sessionInited = YES;
+
+    ChiakiSession *session = &_session;
+
+    chiaki_opus_decoder_init(&_opus, &_log);
+    _opusInited = YES;
+    chiaki_opus_decoder_set_cb(&_opus, nullptr, [](int16_t *buf, size_t samples_count, void *user) {
+        GSStreamClient *client = (__bridge GSStreamClient *)user;
+        if (!client || !buf || samples_count == 0) return;
+        const int channels = 2;
+        const size_t frames = samples_count / channels;
+        if (client->_pcmScratch.size() < samples_count) {
+            client->_pcmScratch.resize(samples_count);
+        }
+        for (size_t i = 0; i < samples_count; i++) {
+            client->_pcmScratch[i] = (float)buf[i] / 32768.0f;
+        }
+        const float *ptr = client->_pcmScratch.data();
+        dispatch_async(dispatch_get_main_queue(), ^{
+            id<GSStreamDelegate> d = client.delegate;
+            if ([d respondsToSelector:@selector(streamAudioScaled:frames:channels:)]) {
+                [d streamAudioScaled:ptr frames:(int)frames channels:channels];
+            }
+        });
+    }, (__bridge void *)self);
+
+    ChiakiAudioSink sink;
+    chiaki_opus_decoder_get_sink(&_opus, &sink);
+    chiaki_session_set_audio_sink(session, &sink);
+
+    chiaki_session_set_video_sample_cb(session, [](uint8_t *buf, size_t buf_size, int32_t frames_lost,
+                                                   bool frame_recovered, void *user) -> bool {
+        GSStreamClient *client = (__bridge GSStreamClient *)user;
+        if (!client) return false;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            id<GSStreamDelegate> d = client.delegate;
+            if ([d respondsToSelector:@selector(streamVideoNAL:size:)]) {
+                [d streamVideoNAL:buf size:buf_size];
+            }
+        });
+        return true;
+    }, (__bridge void *)self);
+
+    chiaki_session_set_event_cb(session, [](ChiakiEvent *event, void *user) {
+        GSStreamClient *client = (__bridge GSStreamClient *)user;
+        if (!client || !event) return;
+        switch (event->type) {
+            case CHIAKI_EVENT_CONNECTED:
+                client->_streaming = YES;
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    [client emitState:@"已连接，等待画面…"];
+                });
+                break;
+            case CHIAKI_EVENT_LOGIN_PIN_REQUEST:
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    [client emitState:@"主机要求输入配对码"];
+                });
+                break;
+            case CHIAKI_EVENT_QUIT: {
+                client->_streaming = NO;
+                NSString *reason = event->quit.reason_str
+                    ? [NSString stringWithUTF8String:event->quit.reason_str]
+                    : @"";
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    [client emitState:[NSString stringWithFormat:@"串流结束 %@", reason]];
+                });
+                break;
+            }
+            default:
+                break;
+        }
+    }, (__bridge void *)self);
+
+    err = chiaki_session_start(session);
+    if (err != CHIAKI_ERR_SUCCESS) {
+        [self emitState:[NSString stringWithFormat:@"会话启动失败：%s", chiaki_error_string(err)]];
+        return;
+    }
+    [self emitState:@"连接中…"];
+}
+
+- (void)setControllerState:(uint32_t)buttons
+                     leftX:(int16_t)leftX
+                     leftY:(int16_t)leftY
+                    rightX:(int16_t)rightX
+                    rightY:(int16_t)rightY
+                      l2:(uint8_t)l2
+                      r2:(uint8_t)r2 {
+    if (!_sessionInited) return;
+    ChiakiControllerState state = {};
+    state.buttons = buttons;
+    state.left_x = leftX;
+    state.left_y = leftY;
+    state.right_x = rightX;
+    state.right_y = rightY;
+    state.l2 = l2;
+    state.r2 = r2;
+    chiaki_session_set_controller_state(&_session, &state);
+}
+
+#pragma mark - teardown
+
+- (void)tearDownSession {
+    if (_sessionInited) {
+        chiaki_session_stop(&_session);
+        chiaki_session_join(&_session);
+        chiaki_session_fini(&_session);
+        _sessionInited = NO;
+    }
+    if (_opusInited) {
+        chiaki_opus_decoder_fini(&_opus);
+        _opusInited = NO;
+    }
+    _streaming = NO;
+}
+
+- (void)stop {
+    chiaki_regist_stop(&_regist);
+    chiaki_regist_fini(&_regist);
+    [self tearDownSession];
+    _registered = NO;
+}
+
+- (void)dealloc {
+    [self stop];
+}
+
+@end
