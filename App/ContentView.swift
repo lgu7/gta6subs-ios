@@ -14,7 +14,7 @@ struct ContentView: View {
                 }
                 .padding()
             }
-            .navigationTitle("GTA6 字幕")
+            .navigationTitle("GTA6 中文字幕")
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("重新扫描") { store.reload() }
@@ -35,12 +35,12 @@ struct ContentView: View {
                     .background(Color.green.opacity(0.25))
                     .cornerRadius(6)
                 Spacer()
-                Text(String(format: "%.0f dB · conf %.0f%%",
+                Text(String(format: "%.0f dB · 置信 %.0f%%",
                             engine.view.levelDb, engine.view.confidence * 100))
                     .font(.caption2)
                     .foregroundColor(.secondary)
             }
-            Text(engine.view.trackName.isEmpty ? "�? : engine.view.trackName)
+            Text(engine.view.trackName.isEmpty ? "—" : engine.view.trackName)
                 .font(.subheadline)
                 .foregroundColor(.secondary)
             Text(engine.view.subtitle.isEmpty ? "（等待识别…）" : engine.view.subtitle)
@@ -74,7 +74,7 @@ struct ContentView: View {
                     .font(.caption2)
                     .foregroundColor(.secondary)
             }
-            Button(engine.view.running ? "停止" : "开始识�?) {
+            Button(engine.view.running ? "停止" : "开始识别（麦克风）") {
                 if engine.view.running {
                     engine.stop()
                 } else {
@@ -95,7 +95,7 @@ struct ContentView: View {
                 .font(.footnote)
                 .foregroundColor(.secondary)
             if store.packs.isEmpty {
-                Text(store.lastError.isEmpty ? "没有找到资源�? : store.lastError)
+                Text(store.lastError.isEmpty ? "没有找到资源库" : store.lastError)
                     .font(.caption)
                     .foregroundColor(.secondary)
             } else {
