@@ -53,3 +53,75 @@ jobs:
           name: GTA6Subs-ipa
           path: GTA6Subs-unsigned.ipa
           if-no-files-found: error
+
+  chiaki:
+    runs-on: macos-15-intel
+    timeout-minutes: 180
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Clone chiaki-ng
+        run: |
+          git clone --depth 1 --recurse-submodules --shallow-submodules \
+            https://github.com/chiaki-ng/chiaki-ng.git
+
+      - name: Setup vcpkg
+        run: |
+          git clone --depth 1 https://github.com/microsoft/vcpkg.git
+          ./vcpkg/bootstrap-vcpkg.sh -disableMetrics
+          echo "VCPKG_ROOT=$PWD/vcpkg" >> $GITHUB_ENV
+
+      - name: Cache vcpkg downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            vcpkg/downloads
+            vcpkg/bincache
+          key: vcpkg-ios-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            vcpkg-ios-${{ runner.os }}-
+
+      - name: Build iOS dependencies
+        run: |
+          export VCPKG_BINARY_SOURCES="clear;files,$PWD/vcpkg/bincache,readwrite"
+          ./vcpkg/vcpkg install \
+            opus json-c libevent curl openssl miniupnpc \
+            --triplet arm64-ios
+
+      - name: Configure chiaki-lib
+        run: |
+          cmake -S chiaki-ng -B build-chiaki \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_TOOLCHAIN_FILE="$PWD/vcpkg/scripts/buildsystems/vcpkg.cmake" \
+            -DVCPKG_TARGET_TRIPLET=arm64-ios \
+            -DVCPKG_CHAINLOAD_TOOLCHAIN_FILE="$PWD/vcpkg/scripts/toolchains/ios.cmake" \
+            -DCHIAKI_ENABLE_CLI=OFF \
+            -DCHIAKI_ENABLE_GUI=OFF \
+            -DCHIAKI_ENABLE_TESTS=OFF \
+            -DCHIAKI_ENABLE_RUDP=OFF \
+            -DCHIAKI_ENABLE_SETSU=OFF \
+            -DCHIAKI_ENABLE_STEAMDECK_NATIVE=OFF \
+            -DCHIAKI_ENABLE_FFMPEG_DECODER=OFF \
+            -DCHIAKI_ENABLE_PI_DECODER=OFF \
+            -DCHIAKI_LIB_ENABLE_OPUS=ON
+
+      - name: Build chiaki-lib
+        run: cmake --build build-chiaki --target chiaki-lib -j 4
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p out-chiaki/lib out-chiaki/include
+          find build-chiaki -name "libchiaki*.a" -exec cp {} out-chiaki/lib/ \;
+          find chiaki-ng -name "config.h" -path "*chiaki*" -exec cp {} out-chiaki/include/ \; || true
+          cp -R chiaki-ng/lib/include/chiaki out-chiaki/include/chiaki
+          find vcpkg_installed -name "*.a" -exec cp {} out-chiaki/lib/ \; || true
+          ls -lh out-chiaki/lib
+
+      - name: Upload chiaki lib
+        uses: actions/upload-artifact@v4
+        with:
+          name: chiaki-ios-lib
+          path: out-chiaki/
+          if-no-files-found: error
