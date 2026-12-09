@@ -108,6 +108,11 @@ jobs:
           echo "$RUNNER_TOOL_CACHE/protoc/bin" >> "$GITHUB_PATH"
           "$RUNNER_TOOL_CACHE/protoc/bin/protoc" --version
 
+      - name: Install python protobuf for nanopb generator
+        run: |
+          python3 -m pip install --upgrade --break-system-packages protobuf
+          python3 -c "import google.protobuf; print(google.protobuf.__version__)"
+
       - name: Configure chiaki-lib
         run: |
           export PREFIX="$PWD/vcpkg/installed/arm64-ios"
