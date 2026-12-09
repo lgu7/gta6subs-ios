@@ -55,7 +55,6 @@ jobs:
           if-no-files-found: error
 
   chiaki:
-    # 依赖编一次就够了：只在手动触发时重建，避免每�?push 都�?12 分钟
     if: github.event_name == 'workflow_dispatch'
     runs-on: macos-15-intel
     timeout-minutes: 180
@@ -75,16 +74,6 @@ jobs:
           ./vcpkg/bootstrap-vcpkg.sh -disableMetrics
           echo "VCPKG_ROOT=$PWD/vcpkg" >> $GITHUB_ENV
 
-      - name: Cache vcpkg downloads
-        uses: actions/cache@v4
-        with:
-          path: |
-            vcpkg/downloads
-            vcpkg/bincache
-          key: vcpkg-ios-${{ runner.os }}-${{ github.run_id }}
-          restore-keys: |
-            vcpkg-ios-${{ runner.os }}-
-
       - name: Restore iOS dependency cache
         uses: actions/cache/restore@v4
         with:
@@ -95,7 +84,6 @@ jobs:
 
       - name: Build iOS dependencies
         run: |
-          export VCPKG_BINARY_SOURCES="clear;files,$PWD/vcpkg/bincache,readwrite"
           if [ ! -d vcpkg/installed/arm64-ios/lib ] || [ -z "$(ls -A vcpkg/installed/arm64-ios/lib 2>/dev/null)" ]; then
             ./vcpkg/vcpkg install \
               opus json-c libevent curl openssl miniupnpc \
