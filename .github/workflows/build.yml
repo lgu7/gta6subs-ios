@@ -17,6 +17,22 @@ jobs:
       - name: Install xcodegen
         run: brew install xcodegen
 
+      - name: Fetch chiaki static libraries
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          URL=$(gh api "/repos/${{ github.repository }}/actions/artifacts?name=chiaki-ios-lib&per_page=1" \
+                --jq '.artifacts[0].archive_download_url // empty')
+          if [ -z "$URL" ]; then
+            echo "no chiaki-ios-lib artifact found"
+            exit 1
+          fi
+          curl -sSL -H "Authorization: token $GH_TOKEN" "$URL" -o chiaki-lib.zip
+          mkdir -p third_party/chiaki
+          unzip -q -o chiaki-lib.zip -d third_party/chiaki
+          ls -lh third_party/chiaki/lib
+
       - name: Generate Xcode project
         run: xcodegen generate
 

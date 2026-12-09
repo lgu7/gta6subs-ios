@@ -3,13 +3,19 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject private var store: PackStore
     @StateObject private var engine = EngineCore()
+    @StateObject private var stream = StreamController()
+
+    @State private var host: String = ""
+    @State private var psnId: String = ""
+    @State private var pin: String = ""
 
     var body: some View {
         NavigationView {
             ScrollView {
                 VStack(spacing: 16) {
                     subtitlePanel
-                    controlPanel
+                    sourcePanel
+                    streamPanel
                     packPanel
                 }
                 .padding()
@@ -22,8 +28,13 @@ struct ContentView: View {
             }
         }
         .navigationViewStyle(.stack)
-        .onAppear { store.reload() }
+        .onAppear {
+            store.reload()
+            stream.engine = engine
+        }
     }
+
+    // MARK: - 字幕区
 
     private var subtitlePanel: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -55,15 +66,17 @@ struct ContentView: View {
             }
         }
         .padding()
-        .frame(maxWidth: .infinity, minHeight: 220, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 200, alignment: .topLeading)
         .background(Color.black.opacity(0.85))
         .foregroundColor(.white)
         .cornerRadius(14)
     }
 
-    private var controlPanel: some View {
+    // MARK: - 音源
+
+    private var sourcePanel: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("识别引擎")
+            Text("识别音源")
                 .font(.footnote)
                 .foregroundColor(.secondary)
             Text(engine.view.statusText)
@@ -74,20 +87,100 @@ struct ContentView: View {
                     .font(.caption2)
                     .foregroundColor(.secondary)
             }
-            Button(engine.view.running ? "停止" : "开始识别（麦克风）") {
-                if engine.view.running {
-                    engine.stop()
-                } else {
+            HStack(spacing: 10) {
+                Button("麦克风识别") {
                     engine.start()
                 }
+                .buttonStyle(.bordered)
+
+                Button("停止全部") {
+                    engine.stop()
+                    stream.stop()
+                }
+                .buttonStyle(.bordered)
             }
-            .buttonStyle(.borderedProminent)
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(UIColor.secondarySystemGroupedBackground))
         .cornerRadius(14)
     }
+
+    // MARK: - PS5 串流
+
+    private var streamPanel: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("PS5 串流（只用音频）")
+                    .font(.footnote)
+                    .foregroundColor(.secondary)
+                Spacer()
+                Text(stream.streaming ? "串流中" : (stream.registered ? "已注册" : "未连接"))
+                    .font(.caption2)
+                    .foregroundColor(stream.streaming ? .green : .secondary)
+            }
+
+            TextField("PS5 的 IPv4，例如 192.168.1.105", text: $host)
+                .textFieldStyle(.roundedBorder)
+                .keyboardType(.numbersAndPunctuation)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+
+            TextField("PSN Account-ID（留空也可先试）", text: $psnId)
+                .textFieldStyle(.roundedBorder)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+
+            TextField("配对码 PIN（PS5 设置→系统→远程游玩→关联设备）", text: $pin)
+                .textFieldStyle(.roundedBorder)
+                .keyboardType(.numberPad)
+
+            Text(stream.status)
+                .font(.caption)
+                .foregroundColor(.secondary)
+
+            HStack(spacing: 10) {
+                Button("注册") {
+                    stream.register(host: host, psnId: psnId, pin: pin)
+                }
+                .buttonStyle(.bordered)
+
+                Button("连接并出字幕") {
+                    stream.connect(host: host)
+                }
+                .buttonStyle(.borderedProminent)
+
+                Button("断开") {
+                    stream.stop()
+                }
+                .buttonStyle(.bordered)
+            }
+
+            if !stream.registKeyHex.isEmpty {
+                Text("regist key: \(stream.registKeyHex)")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .textSelection(.enabled)
+            }
+
+            if !stream.logLines.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(stream.logLines.suffix(6), id: \.self) { line in
+                        Text(line)
+                            .font(.system(size: 10, design: .monospaced))
+                            .foregroundColor(.secondary)
+                            .lineLimit(2)
+                    }
+                }
+            }
+        }
+        .padding()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(UIColor.secondarySystemGroupedBackground))
+        .cornerRadius(14)
+    }
+
+    // MARK: - 资源库
 
     private var packPanel: some View {
         VStack(alignment: .leading, spacing: 8) {

@@ -260,8 +260,8 @@ void chiakiLogCb(ChiakiLogLevel level, const char *msg, void *user) {
     state.left_y = leftY;
     state.right_x = rightX;
     state.right_y = rightY;
-    state.l2 = l2;
-    state.r2 = r2;
+    state.l2_state = l2;
+    state.r2_state = r2;
     chiaki_session_set_controller_state(&_session, &state);
 }
 
