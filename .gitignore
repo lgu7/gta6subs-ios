@@ -1,0 +1,6 @@
+build/
+out/
+*.ipa
+*.zip
+.DS_Store
+tools/bin/
