@@ -140,11 +140,12 @@ BOOL GSPSNAccountIdFromString(NSString *text, uint8_t out[CHIAKI_PSN_ACCOUNT_ID_
             }
             NSString *nick = [NSString stringWithUTF8String:h->server_nickname];
             NSData *keyData = [NSData dataWithBytes:h->rp_regist_key length:CHIAKI_SESSION_AUTH_SIZE];
+            NSData *morningData = [NSData dataWithBytes:h->rp_key length:0x10];
             dispatch_async(dispatch_get_main_queue(), ^{
                 [client emitState:[NSString stringWithFormat:@"注册成功：%@", nick ?: @""]];
                 id<GSStreamDelegate> d = client.delegate;
-                if ([d respondsToSelector:@selector(streamRegistered:nickname:)]) {
-                    [d streamRegistered:keyData nickname:nick ?: @""];
+                if ([d respondsToSelector:@selector(streamRegistered:morning:nickname:)]) {
+                    [d streamRegistered:keyData morning:morningData nickname:nick ?: @""];
                 }
                 if ([d respondsToSelector:@selector(streamLog:)]) {
                     [d streamLog:[NSString stringWithFormat:@"REGIST_KEY=%@", hex]];
@@ -172,6 +173,7 @@ BOOL GSPSNAccountIdFromString(NSString *text, uint8_t out[CHIAKI_PSN_ACCOUNT_ID_
 
 - (void)connectHost:(NSString *)host
           registKey:(NSData *)registKey
+            morning:(NSData *)morning
               psnId:(NSString *)psnId
                 ps5:(BOOL)ps5
             bitrate:(int)bitrateMbps
@@ -186,6 +188,15 @@ BOOL GSPSNAccountIdFromString(NSString *text, uint8_t out[CHIAKI_PSN_ACCOUNT_ID_
         memcpy(info.regist_key, registKey.bytes, CHIAKI_SESSION_AUTH_SIZE);
     } else {
         [self emitState:@"regist key 长度不对"];
+        return;
+    }
+
+    // 关键：morning 必须来自注册响应的 RP-Key，否则控制会话加密对不上（403）
+    memset(info.morning, 0, sizeof(info.morning));
+    if (morning.length == sizeof(info.morning)) {
+        memcpy(info.morning, morning.bytes, sizeof(info.morning));
+    } else {
+        [self emitState:@"缺少 morning(RP-Key)，请重新注册"];
         return;
     }
     chiaki_connect_video_profile_preset(&info.video_profile,

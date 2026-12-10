@@ -5,7 +5,9 @@ NS_ASSUME_NONNULL_BEGIN
 @protocol GSStreamDelegate <NSObject>
 - (void)streamLog:(NSString *)message;
 - (void)streamStateChanged:(NSString *)state;
-- (void)streamRegistered:(NSData *)registKey nickname:(NSString *)nickname;
+- (void)streamRegistered:(NSData *)registKey
+                 morning:(NSData *)morning
+                nickname:(NSString *)nickname;
 - (void)streamAudioScaled:(const float *)samples frames:(int)frames channels:(int)channels;
 - (void)streamVideoNAL:(const uint8_t *)data size:(size_t)size;
 @end
@@ -22,9 +24,10 @@ NS_ASSUME_NONNULL_BEGIN
                  pin:(NSString *)pin
                  ps5:(BOOL)ps5;
 
-/// 用注册得到的 regist key 直接建流。
+/// 用注册得到的 regist key + morning(RP-Key) 直接建流。
 - (void)connectHost:(NSString *)host
           registKey:(NSData *)registKey
+            morning:(NSData *)morning
               psnId:(NSString *)psnId
                 ps5:(BOOL)ps5
             bitrate:(int)bitrateMbps

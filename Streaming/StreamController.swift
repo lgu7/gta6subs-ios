@@ -12,19 +12,23 @@ final class StreamController: NSObject, ObservableObject {
 
     private let client = GSStreamClient()
     private(set) var registKey: Data?
+    private(set) var morning: Data?
     weak var engine: EngineCore?
 
     private var pendingHost: String = ""
     private var pendingPsnId: String = ""
     private let keyStoreKey = "gs.regist.key"
+    private let morningStoreKey = "gs.regist.morning"
     private let hostStoreKey = "gs.regist.host"
     private let psnStoreKey = "gs.regist.psn"
 
     override init() {
         super.init()
         client.delegate = self
-        if let saved = UserDefaults.standard.data(forKey: keyStoreKey) {
+        if let saved = UserDefaults.standard.data(forKey: keyStoreKey),
+           let savedMorning = UserDefaults.standard.data(forKey: morningStoreKey) {
             registKey = saved
+            morning = savedMorning
             registered = true
             pendingHost = UserDefaults.standard.string(forKey: hostStoreKey) ?? ""
             pendingPsnId = UserDefaults.standard.string(forKey: psnStoreKey) ?? ""
@@ -48,14 +52,14 @@ final class StreamController: NSObject, ObservableObject {
     }
 
     func connect(host: String, psnId: String, bitrate: Int = 4, codec: Int = 0) {
-        guard let key = registKey else {
-            status = "还没有 regist key，先点注册"
+        guard let key = registKey, let morningData = morning else {
+            status = "还没有 regist key / morning，先点注册"
             return
         }
         status = "正在连接…"
         engine?.startStreamSession()
         append("建流 host=\(host) bitrate=\(bitrate)Mbps")
-        client.connectHost(host, registKey: key, psnId: psnId, ps5: true, bitrate: Int32(bitrate), codec: Int32(codec))
+        client.connectHost(host, registKey: key, morning: morningData, psnId: psnId, ps5: true, bitrate: Int32(bitrate), codec: Int32(codec))
     }
 
     func stop() {
@@ -86,11 +90,13 @@ extension StreamController: GSStreamDelegate {
         }
     }
 
-    func streamRegistered(_ registKey: Data, nickname: String) {
+    func streamRegistered(_ registKey: Data, morning: Data, nickname: String) {
         self.registKey = registKey
+        self.morning = morning
         self.registered = true
         self.nickname = nickname
         UserDefaults.standard.set(registKey, forKey: keyStoreKey)
+        UserDefaults.standard.set(morning, forKey: morningStoreKey)
         UserDefaults.standard.set(pendingHost, forKey: hostStoreKey)
         UserDefaults.standard.set(pendingPsnId, forKey: psnStoreKey)
         append("regist key = \(registKeyHex)")
