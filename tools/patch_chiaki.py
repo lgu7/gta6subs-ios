@@ -27,7 +27,7 @@ NEW_FAIL = """			else
 				if(regist->info.broadcast)
 					rr = sendto_broadcast(regist->log, sock, src, strlen(src) + 4, 0, (struct sockaddr *)&send_addr, send_addr_len);
 				else
-					rr = send(regist->log, sock, src, strlen(src) + 4, 0);
+					rr = send(sock, src, strlen(src) + 4, 0);
 				(void)rr;
 			}
 			err = CHIAKI_ERR_SUCCESS;
