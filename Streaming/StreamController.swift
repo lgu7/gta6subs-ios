@@ -94,13 +94,8 @@ extension StreamController: GSStreamDelegate {
         UserDefaults.standard.set(pendingHost, forKey: hostStoreKey)
         UserDefaults.standard.set(pendingPsnId, forKey: psnStoreKey)
         append("regist key = \(registKeyHex)")
-
-        // 注册成功后立刻建流：regist key 有时效，别等
-        status = "注册成功，1.5 秒后自动连接…"
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
-            guard let self, !self.pendingHost.isEmpty else { return }
-            self.connect(host: self.pendingHost, psnId: self.pendingPsnId)
-        }
+        // 不要立刻建流：PS5 还停在「配对设备」画面时会拒绝控制会话（RP-Application-Reason 80108bff）
+        status = "注册成功！现在请在 PS5 上按 PS 键退出配对画面，再点「连接并出字幕」"
     }
 
     func streamAudioScaled(_ samples: UnsafePointer<Float>, frames: Int32, channels: Int32) {
