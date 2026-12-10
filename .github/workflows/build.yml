@@ -84,6 +84,9 @@ jobs:
           git clone --depth 1 --recurse-submodules --shallow-submodules \
             https://github.com/chiaki-ng/chiaki-ng.git
 
+      - name: Patch regist search (PS5 pairing window)
+        run: python3 tools/patch_chiaki.py chiaki-ng
+
       - name: Setup vcpkg
         run: |
           git clone --depth 1 https://github.com/microsoft/vcpkg.git
