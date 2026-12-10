@@ -35,6 +35,10 @@ NEW_FAIL = """			else
 		}"""
 
 
+OLD_SEARCH_TIMEOUT = "#define REGIST_SEARCH_TIMEOUT_MS 3000"
+NEW_SEARCH_TIMEOUT = "#define REGIST_SEARCH_TIMEOUT_MS 60000"
+
+
 def main() -> int:
     root = Path(sys.argv[1])
     path = root / "lib" / "src" / "regist.c"
@@ -48,6 +52,13 @@ def main() -> int:
     text = text.replace(OLD_SEND_LEN, NEW_SEND_LEN)
     changed += count
     print(f"patched send length occurrences: {count}")
+
+    if OLD_SEARCH_TIMEOUT in text:
+        text = text.replace(OLD_SEARCH_TIMEOUT, NEW_SEARCH_TIMEOUT)
+        changed += 1
+        print("patched search timeout: 3000 -> 60000 ms")
+    else:
+        print("!! search timeout define not found")
 
     if OLD_FAIL not in text:
         print("!! retry block pattern not found (source layout changed?)")

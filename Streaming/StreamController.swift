@@ -27,7 +27,7 @@ final class StreamController: NSObject, ObservableObject {
     func register(host: String, psnId: String, pin: String) {
         guard !host.isEmpty else { status = "请先填 PS5 的 IP"; return }
         guard pin.count >= 4 else { status = "请填 PS5 上显示的 8 位配对码"; return }
-        status = "正在注册…"
+        status = "注册中… 现在去打开 PS5 的「关联设备」画面，最多等 60 秒"
         append("注册 host=\(host) psn=\(psnId.isEmpty ? "(空)" : psnId)")
         client.registerHost(host, psnId: psnId, pin: pin, ps5: true)
     }
