@@ -1,0 +1,99 @@
+import SwiftUI
+
+/// 全屏字幕视图：黑底、大字号、居中，适合把 iPad 当副屏摆在电视旁边
+struct FullScreenSubtitles: View {
+    let state: EngineViewState
+    @AppStorage("subtitleScale") private var scale: Double = 1.0
+    @Environment(\.dismiss) private var dismiss
+
+    private var isPolice: Bool { state.packId == "police" }
+
+    private var baseSize: CGFloat {
+        isPolice ? 52 : 38
+    }
+
+    private var accent: Color {
+        if isPolice { return Color(red: 0.42, green: 0.68, blue: 1.0) }
+        if state.packId == "npc" { return Color(red: 0.75, green: 0.85, blue: 0.55) }
+        return Color(red: 0.98, green: 0.55, blue: 0.85)
+    }
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+
+            VStack(spacing: 0) {
+                header
+                Spacer(minLength: 12)
+                primaryBlock
+                Spacer(minLength: 12)
+                footer
+            }
+            .padding(.horizontal, 36)
+            .padding(.vertical, 28)
+        }
+        .statusBarHidden()
+        .persistentSystemOverlays(.hidden)
+        .onTapGesture { dismiss() }
+    }
+
+    private var header: some View {
+        HStack(spacing: 10) {
+            Circle()
+                .fill(state.stateLabel == "已锁定" ? accent : Color.gray.opacity(0.6))
+                .frame(width: 9, height: 9)
+            Text(state.stateLabel)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.9))
+            Text(state.packId.uppercased())
+                .font(.system(size: 12, weight: .bold))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .background(accent.opacity(0.22), in: Capsule())
+                .foregroundStyle(accent)
+            Spacer()
+            Text(String(format: "%.0f dB · 置信 %.0f%%", state.levelDb, state.confidence * 100))
+                .font(.system(size: 12))
+                .foregroundStyle(.white.opacity(0.45))
+        }
+    }
+
+    private var primaryBlock: some View {
+        VStack(spacing: 18) {
+            if !state.trackName.isEmpty {
+                Text(state.trackName)
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.55))
+                    .lineLimit(1)
+            }
+
+            Text(state.subtitle.isEmpty ? "（等待识别…）" : state.subtitle)
+                .font(.system(size: baseSize * scale, weight: .heavy))
+                .foregroundStyle(.white)
+                .multilineTextAlignment(.center)
+                .lineSpacing(6)
+                .minimumScaleFactor(0.35)
+                .frame(maxWidth: .infinity)
+
+            if !state.sourceText.isEmpty {
+                Text(state.sourceText)
+                    .font(.system(size: max(14, baseSize * scale * 0.36), weight: .regular))
+                    .foregroundStyle(.white.opacity(0.42))
+                    .multilineTextAlignment(.center)
+                    .lineLimit(3)
+            }
+        }
+    }
+
+    private var footer: some View {
+        HStack {
+            Text("轻点任意位置退出全屏")
+                .font(.system(size: 12))
+                .foregroundStyle(.white.opacity(0.28))
+            Spacer()
+            Text(String(format: "%.1fs", state.position))
+                .font(.system(size: 12, design: .monospaced))
+                .foregroundStyle(.white.opacity(0.28))
+        }
+    }
+}

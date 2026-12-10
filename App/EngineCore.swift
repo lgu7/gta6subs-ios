@@ -14,6 +14,7 @@ struct EngineViewState {
     var statusText: String = "未启动"
     var stateLabel: String = "未启动"
     var packName: String = ""
+    var packId: String = ""
     var trackName: String = ""
     var subtitle: String = ""
     var sourceText: String = ""
@@ -310,8 +311,10 @@ final class EngineCore: ObservableObject {
             var title = ""
             var zh = ""
             var src = ""
+            var activePackId = ""
             if track > 0 && libIndex >= 0 && libIndex < self.packs.count {
                 let packId = self.packs[libIndex].id
+                activePackId = packId
                 title = self.subtitles.title(packId: packId, track: track)
                 if let cue = self.subtitles.cue(packId: packId, track: track, position: pos) {
                     zh = cue.zh
@@ -321,6 +324,7 @@ final class EngineCore: ObservableObject {
 
             DispatchQueue.main.async {
                 self.view.stateLabel = label
+                self.view.packId = activePackId
                 self.view.trackName = title
                 self.view.subtitle = zh
                 self.view.sourceText = src

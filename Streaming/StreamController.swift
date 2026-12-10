@@ -44,6 +44,10 @@ final class StreamController: NSObject, ObservableObject {
 
     func register(host: String, psnId: String, pin: String) {
         guard !host.isEmpty else { status = "请先填 PS5 的 IP"; return }
+        guard !psnId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            status = "PSN Account-ID 必填，不能留空"
+            return
+        }
         guard pin.count >= 4 else { status = "请填 PS5 上显示的 8 位配对码"; return }
         pendingHost = host
         pendingPsnId = psnId
