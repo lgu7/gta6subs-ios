@@ -59,7 +59,7 @@ PS5 ──RemotePlay──> chiaki-ng ──Opus──> 解码 ──PCM 48k─�
 | 渠道 | 文件 | 说明 |
 |---|---|---|
 | **GitHub Release** | `GTA6Subs-M5-full-unsigned.ipa` | **完整包（1.97 GB）**，四库全内置，装完即用 |
-| GitHub Release | `GTA6Subs-slim-unsigned.ipa` | 瘦包（7 MB），不含资源库，需自行注入 |
+| GitHub Release | `GTA6Subs-unsigned.ipa` | 瘦包（7 MB），不含资源库，需自行注入 |
 | **百度网盘**（国内分流） | `GTA6Subs-M5-full-unsigned.ipa` | <https://pan.baidu.com/s/1Dl3BQliqc2I-jWvf27R9iw?pwd=4882> 提取码：`4882` |
 | **夸克网盘**（国内分流） | `GTA6Subs-M5-full-unsigned.ipa` | <https://pan.quark.cn/s/1225afb051be> |
 
