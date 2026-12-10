@@ -26,6 +26,35 @@ void chiakiLogCb(ChiakiLogLevel level, const char *msg, void *user) {
 
 }  // namespace
 
+namespace {
+
+/// 把用户输入的 PSN Account-ID 解析成 8 字节：
+/// 十进制（按大端）或 Base64（解码后必须正好 8 字节）
+BOOL GSPSNAccountIdFromString(NSString *text, uint8_t out[CHIAKI_PSN_ACCOUNT_ID_SIZE]) {
+    NSString *trim = [(text ?: @"") stringByTrimmingCharactersInSet:
+                      [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if (trim.length == 0) return NO;
+
+    NSCharacterSet *nonDigits = [[NSCharacterSet decimalDigitCharacterSet] invertedSet];
+    if ([trim rangeOfCharacterFromSet:nonDigits].location == NSNotFound && trim.length <= 20) {
+        unsigned long long value = strtoull(trim.UTF8String, NULL, 10);
+        for (int i = CHIAKI_PSN_ACCOUNT_ID_SIZE - 1; i >= 0; i--) {
+            out[i] = (uint8_t)(value & 0xFF);
+            value >>= 8;
+        }
+        return YES;
+    }
+
+    NSData *decoded = [[NSData alloc] initWithBase64EncodedString:trim options:0];
+    if (decoded.length == CHIAKI_PSN_ACCOUNT_ID_SIZE) {
+        memcpy(out, decoded.bytes, CHIAKI_PSN_ACCOUNT_ID_SIZE);
+        return YES;
+    }
+    return NO;
+}
+
+}  // namespace
+
 @implementation GSStreamClient {
     ChiakiLog _log;
     ChiakiSession _session;
@@ -80,26 +109,8 @@ void chiakiLogCb(ChiakiLogLevel level, const char *msg, void *user) {
     // PSN ID 可能是：十进制 account id / Base64 account id / 在线昵称
     NSString *trim = [psnId stringByTrimmingCharactersInSet:
                       [NSCharacterSet whitespaceAndNewlineCharacterSet]];
-    BOOL haveAccountId = NO;
     uint8_t accountId[CHIAKI_PSN_ACCOUNT_ID_SIZE] = {0};
-    if (trim.length > 0) {
-        NSCharacterSet *nonDigits = [[NSCharacterSet decimalDigitCharacterSet] invertedSet];
-        BOOL decimalOnly = [trim rangeOfCharacterFromSet:nonDigits].location == NSNotFound;
-        if (decimalOnly && trim.length <= 20) {
-            unsigned long long value = strtoull(trim.UTF8String, NULL, 10);
-            for (int i = CHIAKI_PSN_ACCOUNT_ID_SIZE - 1; i >= 0; i--) {
-                accountId[i] = (uint8_t)(value & 0xFF);
-                value >>= 8;
-            }
-            haveAccountId = YES;
-        } else {
-            NSData *decoded = [[NSData alloc] initWithBase64EncodedString:trim options:0];
-            if (decoded.length == CHIAKI_PSN_ACCOUNT_ID_SIZE) {
-                memcpy(accountId, decoded.bytes, CHIAKI_PSN_ACCOUNT_ID_SIZE);
-                haveAccountId = YES;
-            }
-        }
-    }
+    const BOOL haveAccountId = GSPSNAccountIdFromString(trim, accountId);
 
     if (haveAccountId) {
         memcpy(info.psn_account_id, accountId, CHIAKI_PSN_ACCOUNT_ID_SIZE);
@@ -178,8 +189,8 @@ void chiakiLogCb(ChiakiLogLevel level, const char *msg, void *user) {
         return;
     }
     chiaki_connect_video_profile_preset(&info.video_profile,
-                                       CHIAKI_VIDEO_RESOLUTION_PRESET_1080p,
-                                       CHIAKI_VIDEO_FPS_PRESET_60);
+                                       CHIAKI_VIDEO_RESOLUTION_PRESET_360p,
+                                       CHIAKI_VIDEO_FPS_PRESET_30);
     if (bitrateMbps > 0) {
         info.video_profile.bitrate = (unsigned int)bitrateMbps * 1000;
     }
@@ -189,7 +200,12 @@ void chiakiLogCb(ChiakiLogLevel level, const char *msg, void *user) {
     info.video_profile_auto_downgrade = true;
     info.enable_dualsense = false;
     info.auto_regist = false;
-    (void)psnId;
+
+    // 关键：建立会话时的 ctrl 登录也要带同一个 PSN Account-ID，否则 PS5 返回 403
+    uint8_t accountId[CHIAKI_PSN_ACCOUNT_ID_SIZE] = {0};
+    if (GSPSNAccountIdFromString(psnId, accountId)) {
+        memcpy(info.psn_account_id, accountId, CHIAKI_PSN_ACCOUNT_ID_SIZE);
+    }
 
     ChiakiErrorCode err = chiaki_session_init(&_session, &info, &_log);
     if (err != CHIAKI_ERR_SUCCESS) {

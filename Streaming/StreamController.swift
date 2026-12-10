@@ -32,7 +32,7 @@ final class StreamController: NSObject, ObservableObject {
         client.registerHost(host, psnId: psnId, pin: pin, ps5: true)
     }
 
-    func connect(host: String, bitrate: Int = 4, codec: Int = 0) {
+    func connect(host: String, psnId: String, bitrate: Int = 4, codec: Int = 0) {
         guard let key = registKey else {
             status = "还没有 regist key，先点注册"
             return
@@ -40,7 +40,7 @@ final class StreamController: NSObject, ObservableObject {
         status = "正在连接…"
         engine?.startStreamSession()
         append("建流 host=\(host) bitrate=\(bitrate)Mbps")
-        client.connectHost(host, registKey: key, psnId: "", ps5: true, bitrate: Int32(bitrate), codec: Int32(codec))
+        client.connectHost(host, registKey: key, psnId: psnId, ps5: true, bitrate: Int32(bitrate), codec: Int32(codec))
     }
 
     func stop() {

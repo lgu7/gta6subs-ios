@@ -146,7 +146,7 @@ struct ContentView: View {
                 .buttonStyle(.bordered)
 
                 Button("连接并出字幕") {
-                    stream.connect(host: host)
+                    stream.connect(host: host, psnId: psnId)
                 }
                 .buttonStyle(.borderedProminent)
 
