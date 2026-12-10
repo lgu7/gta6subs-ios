@@ -17,6 +17,7 @@ final class StreamController: NSObject, ObservableObject {
 
     private var pendingHost: String = ""
     private var pendingPsnId: String = ""
+    private var audioBlocks: Int = 0
     private let keyStoreKey = "gs.regist.key"
     private let morningStoreKey = "gs.regist.morning"
     private let hostStoreKey = "gs.regist.host"
@@ -107,6 +108,13 @@ extension StreamController: GSStreamDelegate {
     func streamAudioScaled(_ samples: UnsafePointer<Float>, frames: Int32, channels: Int32) {
         let count = Int(frames) * Int(channels)
         guard count > 0 else { return }
+        audioBlocks += 1
+        if audioBlocks == 1 {
+            append("收到第一批串流音频：\(frames) 帧 / \(channels) 声道")
+        }
+        if audioBlocks % 40 == 0 {
+            status = "串流音频接收中…（已收到 \(audioBlocks) 块音频）"
+        }
         let buffer = Array(UnsafeBufferPointer(start: samples, count: count))
         engine?.pushStreamPCM(buffer, frames: Int(frames), channels: Int(channels))
     }

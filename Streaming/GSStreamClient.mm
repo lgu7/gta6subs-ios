@@ -64,12 +64,16 @@ BOOL GSPSNAccountIdFromString(NSString *text, uint8_t out[CHIAKI_PSN_ACCOUNT_ID_
     BOOL _opusInited;
     BOOL _registered;
     BOOL _streaming;
+    int _audioChannels;
+    int _audioRate;
     std::vector<float> _pcmScratch;
 }
 
 - (instancetype)init {
     self = [super init];
     if (self) {
+        _audioChannels = 2;
+        _audioRate = 48000;
         chiaki_log_init(&_log, CHIAKI_LOG_INFO | CHIAKI_LOG_WARNING | CHIAKI_LOG_ERROR | CHIAKI_LOG_VERBOSE,
                         chiakiLogCb, (__bridge void *)self);
     }
@@ -229,23 +233,29 @@ BOOL GSPSNAccountIdFromString(NSString *text, uint8_t out[CHIAKI_PSN_ACCOUNT_ID_
 
     chiaki_opus_decoder_init(&_opus, &_log);
     _opusInited = YES;
-    chiaki_opus_decoder_set_cb(&_opus, nullptr, [](int16_t *buf, size_t samples_count, void *user) {
+    chiaki_opus_decoder_set_cb(&_opus, [](uint32_t ch, uint32_t rate, void *user) {
         GSStreamClient *client = (__bridge GSStreamClient *)user;
-        if (!client || !buf || samples_count == 0) return;
-        const int channels = 2;
-        const size_t frames = samples_count / channels;
-        if (client->_pcmScratch.size() < samples_count) {
-            client->_pcmScratch.resize(samples_count);
+        if (!client) return;
+        client->_audioChannels = (int)(ch ? ch : 2);
+        client->_audioRate = (int)rate;
+        NSLog(@"[gs] audio stream info: %u ch @ %u Hz", ch, rate);
+    }, [](int16_t *buf, size_t samples_per_channel, void *user) {
+        GSStreamClient *client = (__bridge GSStreamClient *)user;
+        if (!client || !buf || samples_per_channel == 0) return;
+        const int channels = client->_audioChannels > 0 ? client->_audioChannels : 2;
+        const size_t total = samples_per_channel * (size_t)channels;
+        float *copy = (float *)malloc(total * sizeof(float));
+        if (!copy) return;
+        for (size_t i = 0; i < total; i++) {
+            copy[i] = (float)buf[i] / 32768.0f;
         }
-        for (size_t i = 0; i < samples_count; i++) {
-            client->_pcmScratch[i] = (float)buf[i] / 32768.0f;
-        }
-        const float *ptr = client->_pcmScratch.data();
+        const int frames = (int)samples_per_channel;
         dispatch_async(dispatch_get_main_queue(), ^{
             id<GSStreamDelegate> d = client.delegate;
             if ([d respondsToSelector:@selector(streamAudioScaled:frames:channels:)]) {
-                [d streamAudioScaled:ptr frames:(int)frames channels:channels];
+                [d streamAudioScaled:copy frames:frames channels:channels];
             }
+            free(copy);
         });
     }, (__bridge void *)self);
 
