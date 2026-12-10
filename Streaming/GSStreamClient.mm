@@ -76,7 +76,38 @@ void chiakiLogCb(ChiakiLogLevel level, const char *msg, void *user) {
     info.target = ps5 ? CHIAKI_TARGET_PS5_1 : CHIAKI_TARGET_PS4_10;
     info.host = host.UTF8String;
     info.broadcast = false;
-    info.psn_online_id = psnId.length > 0 ? psnId.UTF8String : nullptr;
+
+    // PSN ID 可能是：十进制 account id / Base64 account id / 在线昵称
+    NSString *trim = [psnId stringByTrimmingCharactersInSet:
+                      [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    BOOL haveAccountId = NO;
+    uint8_t accountId[CHIAKI_PSN_ACCOUNT_ID_SIZE] = {0};
+    if (trim.length > 0) {
+        NSCharacterSet *nonDigits = [[NSCharacterSet decimalDigitCharacterSet] invertedSet];
+        BOOL decimalOnly = [trim rangeOfCharacterFromSet:nonDigits].location == NSNotFound;
+        if (decimalOnly && trim.length <= 20) {
+            unsigned long long value = strtoull(trim.UTF8String, NULL, 10);
+            for (int i = CHIAKI_PSN_ACCOUNT_ID_SIZE - 1; i >= 0; i--) {
+                accountId[i] = (uint8_t)(value & 0xFF);
+                value >>= 8;
+            }
+            haveAccountId = YES;
+        } else {
+            NSData *decoded = [[NSData alloc] initWithBase64EncodedString:trim options:0];
+            if (decoded.length == CHIAKI_PSN_ACCOUNT_ID_SIZE) {
+                memcpy(accountId, decoded.bytes, CHIAKI_PSN_ACCOUNT_ID_SIZE);
+                haveAccountId = YES;
+            }
+        }
+    }
+
+    if (haveAccountId) {
+        memcpy(info.psn_account_id, accountId, CHIAKI_PSN_ACCOUNT_ID_SIZE);
+        info.psn_online_id = nullptr;
+    } else {
+        info.psn_online_id = trim.length > 0 ? trim.UTF8String : nullptr;
+    }
+
     info.pin = pin.intValue;
     info.console_pin = 0;
     info.holepunch_info = nullptr;
