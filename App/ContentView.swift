@@ -75,29 +75,29 @@ struct ContentView: View {
                     .frame(width: 8, height: 8)
                 Text(engine.view.stateLabel)
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundColor(.white.opacity(0.85))
                 if !engine.view.packId.isEmpty {
                     Text(engine.view.packId.uppercased())
                         .font(.system(size: 11, weight: .bold))
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2)
                         .background(accentColor.opacity(0.22), in: Capsule())
-                        .foregroundStyle(accentColor)
+                        .foregroundColor(accentColor)
                 }
                 Spacer()
                 Text(String(format: "%.0f dB", engine.view.levelDb))
                     .font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(.white.opacity(0.35))
+                    .foregroundColor(.white.opacity(0.35))
             }
 
             Text(engine.view.trackName.isEmpty ? "—" : engine.view.trackName)
                 .font(.system(size: 13))
-                .foregroundStyle(.white.opacity(0.5))
+                .foregroundColor(.white.opacity(0.5))
                 .lineLimit(1)
 
             Text(engine.view.subtitle.isEmpty ? "（等待识别…）" : engine.view.subtitle)
                 .font(.system(size: previewFontSize, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundColor(.white)
                 .lineLimit(4)
                 .minimumScaleFactor(0.5)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -105,7 +105,7 @@ struct ContentView: View {
             if !engine.view.sourceText.isEmpty {
                 Text(engine.view.sourceText)
                     .font(.system(size: 12))
-                    .foregroundStyle(.white.opacity(0.38))
+                    .foregroundColor(.white.opacity(0.38))
                     .lineLimit(2)
             }
 
@@ -117,15 +117,15 @@ struct ContentView: View {
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
                         .background(Color.white.opacity(0.12), in: Capsule())
-                        .foregroundStyle(.white.opacity(0.55))
+                        .foregroundColor(.white.opacity(0.55))
                     VStack(alignment: .leading, spacing: 3) {
                         Text(engine.view.secondaryTrackName)
                             .font(.system(size: 11))
-                            .foregroundStyle(.white.opacity(0.35))
+                            .foregroundColor(.white.opacity(0.35))
                             .lineLimit(1)
                         Text(engine.view.secondarySubtitle)
                             .font(.system(size: previewFontSize * 0.58, weight: .semibold))
-                            .foregroundStyle(.white.opacity(0.62))
+                            .foregroundColor(.white.opacity(0.62))
                             .lineLimit(2)
                             .minimumScaleFactor(0.5)
                     }
@@ -141,7 +141,7 @@ struct ContentView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
                     .background(accentColor.opacity(0.22), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .foregroundStyle(accentColor)
+                    .foregroundColor(accentColor)
             }
             .buttonStyle(.plain)
         }
@@ -169,24 +169,24 @@ struct ContentView: View {
 
             HStack(spacing: 12) {
                 Image(systemName: "textformat.size.smaller")
-                    .foregroundStyle(.white.opacity(0.4))
+                    .foregroundColor(.white.opacity(0.4))
                 Slider(value: $subtitleScale, in: 0.6...2.0, step: 0.05)
                     .tint(accentColor)
                 Image(systemName: "textformat.size.larger")
-                    .foregroundStyle(.white.opacity(0.4))
+                    .foregroundColor(.white.opacity(0.4))
                 Text(String(format: "%.0f%%", subtitleScale * 100))
                     .font(.system(size: 12, design: .monospaced))
-                    .foregroundStyle(.white.opacity(0.5))
+                    .foregroundColor(.white.opacity(0.5))
                     .frame(width: 46, alignment: .trailing)
             }
 
             Text("警频字幕自动放大约 1.35 倍，与电台字幕同时出现时更醒目")
                 .font(.system(size: 11))
-                .foregroundStyle(.white.opacity(0.32))
+                .foregroundColor(.white.opacity(0.32))
 
             Text(engine.view.statusText)
                 .font(.system(size: 12))
-                .foregroundStyle(engine.view.running ? Color(red: 0.45, green: 0.9, blue: 0.6) : .white.opacity(0.35))
+                .foregroundColor(engine.view.running ? Color(red: 0.45, green: 0.9, blue: 0.6) : .white.opacity(0.35))
 
             HStack(spacing: 10) {
                 Button("麦克风识别") { engine.start() }
@@ -211,30 +211,30 @@ struct ContentView: View {
                 Spacer()
                 Text(stream.streaming ? "串流中" : (stream.registered ? "已注册" : "未连接"))
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(stream.streaming ? Color(red: 0.45, green: 0.9, blue: 0.6) : .white.opacity(0.35))
+                    .foregroundColor(stream.streaming ? Color(red: 0.45, green: 0.9, blue: 0.6) : .white.opacity(0.35))
             }
 
             glassField(text: $host) {
-                TextField("", text: $host, prompt: Text("PS5 的 IPv4，例如 192.168.1.109").foregroundStyle(.white.opacity(0.3)))
+                TextField("", text: $host, prompt: Text("PS5 的 IPv4，例如 192.168.1.109").foregroundColor(.white.opacity(0.3)))
                     .keyboardType(.numbersAndPunctuation)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
             }
 
             glassField(text: $psnId) {
-                TextField("", text: $psnId, prompt: Text("PSN Account-ID（必填，Base64 或十进制）").foregroundStyle(.white.opacity(0.3)))
+                TextField("", text: $psnId, prompt: Text("PSN Account-ID（必填，Base64 或十进制）").foregroundColor(.white.opacity(0.3)))
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
             }
 
             glassField(text: $pin) {
-                TextField("", text: $pin, prompt: Text("配对码 PIN（8 位数字）").foregroundStyle(.white.opacity(0.3)))
+                TextField("", text: $pin, prompt: Text("配对码 PIN（8 位数字）").foregroundColor(.white.opacity(0.3)))
                     .keyboardType(.numberPad)
             }
 
             Text(stream.status)
                 .font(.system(size: 12))
-                .foregroundStyle(.white.opacity(0.5))
+                .foregroundColor(.white.opacity(0.5))
 
             HStack(spacing: 10) {
                 Button("注册") {
@@ -254,7 +254,7 @@ struct ContentView: View {
             if !stream.registKeyHex.isEmpty {
                 Text("regist key: \(stream.registKeyHex)")
                     .font(.system(size: 10, design: .monospaced))
-                    .foregroundStyle(.white.opacity(0.3))
+                    .foregroundColor(.white.opacity(0.3))
                     .textSelection(.enabled)
             }
 
@@ -263,7 +263,7 @@ struct ContentView: View {
                     ForEach(stream.logLines.suffix(8), id: \.self) { line in
                         Text(line)
                             .font(.system(size: 9, design: .monospaced))
-                            .foregroundStyle(.white.opacity(0.28))
+                            .foregroundColor(.white.opacity(0.28))
                             .lineLimit(2)
                     }
                 }
@@ -281,17 +281,17 @@ struct ContentView: View {
             if store.packs.isEmpty {
                 Text(store.lastError.isEmpty ? "没有找到资源库" : store.lastError)
                     .font(.system(size: 12))
-                    .foregroundStyle(.white.opacity(0.4))
+                    .foregroundColor(.white.opacity(0.4))
             } else {
                 ForEach(store.packs) { pack in
                     HStack {
                         Text(pack.id)
                             .font(.system(size: 14, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.85))
+                            .foregroundColor(.white.opacity(0.85))
                         Spacer()
                         Text("\(pack.files.count) 文件 · \(pack.sizeText)")
                             .font(.system(size: 11))
-                            .foregroundStyle(.white.opacity(0.35))
+                            .foregroundColor(.white.opacity(0.35))
                     }
                     .padding(.vertical, 2)
                 }
@@ -306,13 +306,13 @@ struct ContentView: View {
     private func sectionTitle(_ text: String) -> some View {
         Text(text)
             .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(.white.opacity(0.45))
+            .foregroundColor(.white.opacity(0.45))
     }
 
     private func glassField<Content: View>(text: Binding<String>, @ViewBuilder content: () -> Content) -> some View {
         content()
             .font(.system(size: 15))
-            .foregroundStyle(.white)
+            .foregroundColor(.white)
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
             .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -354,7 +354,7 @@ struct GlassButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(.white.opacity(0.92))
+            .foregroundColor(.white.opacity(0.92))
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .background(tint, in: RoundedRectangle(cornerRadius: 14, style: .continuous))

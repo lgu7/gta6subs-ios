@@ -44,17 +44,17 @@ struct FullScreenSubtitles: View {
                 .frame(width: 9, height: 9)
             Text(state.stateLabel)
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.9))
+                .foregroundColor(.white.opacity(0.9))
             Text(state.packId.uppercased())
                 .font(.system(size: 12, weight: .bold))
                 .padding(.horizontal, 8)
                 .padding(.vertical, 3)
                 .background(accent.opacity(0.22), in: Capsule())
-                .foregroundStyle(accent)
+                .foregroundColor(accent)
             Spacer()
             Text(String(format: "%.0f dB · 置信 %.0f%%", state.levelDb, state.confidence * 100))
                 .font(.system(size: 12))
-                .foregroundStyle(.white.opacity(0.45))
+                .foregroundColor(.white.opacity(0.45))
         }
     }
 
@@ -63,13 +63,13 @@ struct FullScreenSubtitles: View {
             if !state.trackName.isEmpty {
                 Text(state.trackName)
                     .font(.system(size: 17, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.55))
+                    .foregroundColor(.white.opacity(0.55))
                     .lineLimit(1)
             }
 
             Text(state.subtitle.isEmpty ? "（等待识别…）" : state.subtitle)
                 .font(.system(size: baseSize * scale, weight: .heavy))
-                .foregroundStyle(.white)
+                .foregroundColor(.white)
                 .multilineTextAlignment(.center)
                 .lineSpacing(6)
                 .minimumScaleFactor(0.35)
@@ -78,7 +78,7 @@ struct FullScreenSubtitles: View {
             if !state.sourceText.isEmpty {
                 Text(state.sourceText)
                     .font(.system(size: max(14, baseSize * scale * 0.36), weight: .regular))
-                    .foregroundStyle(.white.opacity(0.42))
+                    .foregroundColor(.white.opacity(0.42))
                     .multilineTextAlignment(.center)
                     .lineLimit(3)
             }
@@ -92,12 +92,12 @@ struct FullScreenSubtitles: View {
                     if !state.secondaryTrackName.isEmpty {
                         Text(state.secondaryTrackName)
                             .font(.system(size: 13))
-                            .foregroundStyle(.white.opacity(0.30))
+                            .foregroundColor(.white.opacity(0.30))
                             .lineLimit(1)
                     }
                     Text(state.secondarySubtitle)
                         .font(.system(size: baseSize * scale * 0.58, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.62))
+                        .foregroundColor(.white.opacity(0.62))
                         .multilineTextAlignment(.center)
                         .lineLimit(2)
                         .minimumScaleFactor(0.5)
@@ -111,11 +111,11 @@ struct FullScreenSubtitles: View {
         HStack {
             Text("轻点任意位置退出全屏")
                 .font(.system(size: 12))
-                .foregroundStyle(.white.opacity(0.28))
+                .foregroundColor(.white.opacity(0.28))
             Spacer()
             Text(String(format: "%.1fs", state.position))
                 .font(.system(size: 12, design: .monospaced))
-                .foregroundStyle(.white.opacity(0.28))
+                .foregroundColor(.white.opacity(0.28))
         }
     }
 }
