@@ -70,7 +70,7 @@ BOOL GSPSNAccountIdFromString(NSString *text, uint8_t out[CHIAKI_PSN_ACCOUNT_ID_
 - (instancetype)init {
     self = [super init];
     if (self) {
-        chiaki_log_init(&_log, CHIAKI_LOG_INFO | CHIAKI_LOG_WARNING | CHIAKI_LOG_ERROR,
+        chiaki_log_init(&_log, CHIAKI_LOG_INFO | CHIAKI_LOG_WARNING | CHIAKI_LOG_ERROR | CHIAKI_LOG_VERBOSE,
                         chiakiLogCb, (__bridge void *)self);
     }
     return self;

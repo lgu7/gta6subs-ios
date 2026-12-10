@@ -14,9 +14,22 @@ final class StreamController: NSObject, ObservableObject {
     private(set) var registKey: Data?
     weak var engine: EngineCore?
 
+    private var pendingHost: String = ""
+    private var pendingPsnId: String = ""
+    private let keyStoreKey = "gs.regist.key"
+    private let hostStoreKey = "gs.regist.host"
+    private let psnStoreKey = "gs.regist.psn"
+
     override init() {
         super.init()
         client.delegate = self
+        if let saved = UserDefaults.standard.data(forKey: keyStoreKey) {
+            registKey = saved
+            registered = true
+            pendingHost = UserDefaults.standard.string(forKey: hostStoreKey) ?? ""
+            pendingPsnId = UserDefaults.standard.string(forKey: psnStoreKey) ?? ""
+            status = "已加载上次的 regist key"
+        }
     }
 
     var registKeyHex: String {
@@ -27,6 +40,8 @@ final class StreamController: NSObject, ObservableObject {
     func register(host: String, psnId: String, pin: String) {
         guard !host.isEmpty else { status = "请先填 PS5 的 IP"; return }
         guard pin.count >= 4 else { status = "请填 PS5 上显示的 8 位配对码"; return }
+        pendingHost = host
+        pendingPsnId = psnId
         status = "注册中… 现在去打开 PS5 的「关联设备」画面，最多等 60 秒"
         append("注册 host=\(host) psn=\(psnId.isEmpty ? "(空)" : psnId)")
         client.registerHost(host, psnId: psnId, pin: pin, ps5: true)
@@ -75,7 +90,17 @@ extension StreamController: GSStreamDelegate {
         self.registKey = registKey
         self.registered = true
         self.nickname = nickname
+        UserDefaults.standard.set(registKey, forKey: keyStoreKey)
+        UserDefaults.standard.set(pendingHost, forKey: hostStoreKey)
+        UserDefaults.standard.set(pendingPsnId, forKey: psnStoreKey)
         append("regist key = \(registKeyHex)")
+
+        // 注册成功后立刻建流：regist key 有时效，别等
+        status = "注册成功，1.5 秒后自动连接…"
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+            guard let self, !self.pendingHost.isEmpty else { return }
+            self.connect(host: self.pendingHost, psnId: self.pendingPsnId)
+        }
     }
 
     func streamAudioScaled(_ samples: UnsafePointer<Float>, frames: Int32, channels: Int32) {

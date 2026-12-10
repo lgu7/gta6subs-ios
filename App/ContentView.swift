@@ -165,7 +165,7 @@ struct ContentView: View {
 
             if !stream.logLines.isEmpty {
                 VStack(alignment: .leading, spacing: 2) {
-                    ForEach(stream.logLines.suffix(6), id: \.self) { line in
+                    ForEach(stream.logLines.suffix(12), id: \.self) { line in
                         Text(line)
                             .font(.system(size: 10, design: .monospaced))
                             .foregroundColor(.secondary)
