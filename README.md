@@ -54,6 +54,18 @@ PS5 ──RemotePlay──> chiaki-ng ──Opus──> 解码 ──PCM 48k─�
 - **界面**：SwiftUI，iOS 16+，全深色，横竖屏自适应
 - **工程**：[XcodeGen](https://github.com/yonaskolb/XcodeGen) 生成工程，GitHub Actions 云端编译未签名 IPA
 
+## 下载
+
+| 渠道 | 文件 | 说明 |
+|---|---|---|
+| **GitHub Release** | `GTA6Subs-M5-full-unsigned.ipa` | **完整包（1.97 GB）**，四库全内置，装完即用 |
+| GitHub Release | `GTA6Subs-slim-unsigned.ipa` | 瘦包（7 MB），不含资源库，需自行注入 |
+| **百度网盘**（国内分流） | `GTA6Subs-M5-full-unsigned.ipa` | <https://pan.baidu.com/s/1Dl3BQliqc2I-jWvf27R9iw?pwd=4882> 提取码：`4882` |
+| **夸克网盘**（国内分流） | `GTA6Subs-M5-full-unsigned.ipa` | <https://pan.quark.cn/s/1225afb051be> |
+
+> 国内网络访问 GitHub 下载大文件可能很慢，**建议优先走百度网盘或夸克网盘分流**。
+> 两个网盘里的文件与 Release 中的完整包**完全一致**，下载后可直接签名安装。
+
 ## 安装
 
 本项目产出的是**未签名 IPA**，需要自行签名安装（TrollStore / 自有开发者证书 / 其他签名工具均可）。
