@@ -109,6 +109,30 @@ struct ContentView: View {
                     .lineLimit(2)
             }
 
+            if engine.view.hasSecondary {
+                Divider().overlay(Color.white.opacity(0.12))
+                HStack(alignment: .top, spacing: 8) {
+                    Text(engine.view.secondaryPackId.uppercased())
+                        .font(.system(size: 10, weight: .bold))
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Color.white.opacity(0.12), in: Capsule())
+                        .foregroundStyle(.white.opacity(0.55))
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(engine.view.secondaryTrackName)
+                            .font(.system(size: 11))
+                            .foregroundStyle(.white.opacity(0.35))
+                            .lineLimit(1)
+                        Text(engine.view.secondarySubtitle)
+                            .font(.system(size: previewFontSize * 0.58, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.62))
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.5)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
             Button {
                 showFullScreen = true
             } label: {

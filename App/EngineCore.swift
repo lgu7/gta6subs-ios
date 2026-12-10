@@ -18,10 +18,17 @@ struct EngineViewState {
     var trackName: String = ""
     var subtitle: String = ""
     var sourceText: String = ""
+    // 后台域（电台/音乐），用于与警频/NPC 同屏双行显示
+    var secondaryPackId: String = ""
+    var secondaryTrackName: String = ""
+    var secondarySubtitle: String = ""
+    var secondarySourceText: String = ""
     var levelDb: Double = -100
     var confidence: Double = 0
     var position: Double = 0
     var cueCount: Int = 0
+
+    var hasSecondary: Bool { !secondarySubtitle.isEmpty }
 }
 
 final class EngineCore: ObservableObject {
@@ -289,7 +296,7 @@ final class EngineCore: ObservableObject {
         let now = Date().timeIntervalSince1970
         stepQueue.async { [weak self] in
             guard let self else { return }
-            var out = [Double](repeating: 0, count: 24)
+            var out = [Double](repeating: 0, count: 28)
             out.withUnsafeMutableBufferPointer { buf in
                 gs_session_step(sess, now, buf.baseAddress)
             }
@@ -322,12 +329,36 @@ final class EngineCore: ObservableObject {
                 }
             }
 
+            // 后台域（电台/音乐）：与前景同时存在时用于双行字幕
+            let bgTrack = Int(out[26])
+            let bgLibIndex = Int(out[25])
+            let bgPos = out[27]
+            var bgPackId = ""
+            var bgTitle = ""
+            var bgZh = ""
+            var bgSrc = ""
+            if bgTrack > 0 && bgLibIndex >= 0 && bgLibIndex < self.packs.count {
+                let pid = self.packs[bgLibIndex].id
+                if !(bgTrack == track && pid == activePackId) {
+                    bgPackId = pid
+                    bgTitle = self.subtitles.title(packId: pid, track: bgTrack)
+                    if let cue = self.subtitles.cue(packId: pid, track: bgTrack, position: bgPos) {
+                        bgZh = cue.zh
+                        bgSrc = cue.src
+                    }
+                }
+            }
+
             DispatchQueue.main.async {
                 self.view.stateLabel = label
                 self.view.packId = activePackId
                 self.view.trackName = title
                 self.view.subtitle = zh
                 self.view.sourceText = src
+                self.view.secondaryPackId = bgPackId
+                self.view.secondaryTrackName = bgTitle
+                self.view.secondarySubtitle = bgZh
+                self.view.secondarySourceText = bgSrc
                 self.view.position = pos
                 self.view.confidence = conf
                 self.view.levelDb = level

@@ -35,7 +35,7 @@ void gs_session_reset(GSSession session);
 void gs_session_push_interleaved_float(GSSession session, const float* samples, int32_t frames);
 void gs_session_push_interleaved_pcm16(GSSession session, const int16_t* samples, int32_t frames);
 
-void gs_session_step(GSSession session, double now_sec, double* out /* 24 doubles */);
+void gs_session_step(GSSession session, double now_sec, double* out /* 28 doubles */);
 
 int32_t gs_session_debug_report(GSSession session, char* buf, int32_t buflen);
 

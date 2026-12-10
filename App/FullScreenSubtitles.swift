@@ -82,6 +82,28 @@ struct FullScreenSubtitles: View {
                     .multilineTextAlignment(.center)
                     .lineLimit(3)
             }
+
+            if state.hasSecondary {
+                VStack(spacing: 8) {
+                    Rectangle()
+                        .fill(Color.white.opacity(0.10))
+                        .frame(height: 1)
+                        .padding(.horizontal, 60)
+                    if !state.secondaryTrackName.isEmpty {
+                        Text(state.secondaryTrackName)
+                            .font(.system(size: 13))
+                            .foregroundStyle(.white.opacity(0.30))
+                            .lineLimit(1)
+                    }
+                    Text(state.secondarySubtitle)
+                        .font(.system(size: baseSize * scale * 0.58, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.62))
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.5)
+                }
+                .padding(.top, 10)
+            }
         }
     }
 
